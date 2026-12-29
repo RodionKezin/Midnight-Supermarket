@@ -1,0 +1,188 @@
+-- Original sound effects, no sample library. The same deterministic source
+-- supplies both the optional Studio monitor and the offline WAV exporter.
+local PCM = { rate = 48000 }
+-- seconds, mix bus, trim at source, optional loop
+PCM.spec = {
+	rain = { 6, "ambience", 0.52, true },
+	road = { 8, "ambience", 0.26, true },
+	wind = { 7.5, "ambience", 0.28, true },
+	chiller = { 5, "ambience", 0.21, true },
+	vents = { 4.5, "ambience", 0.19, true },
+	scan = { 0.16, "foley", 0.31 },
+	receipt = { 0.81, "foley", 0.41 },
+	step = { 0.35, "foley", 0.24 },
+	cart = { 1.13, "foley", 0.31 },
+	parcel = { 0.63, "foley", 0.39 },
+	mop = { 0.79, "foley", 0.33 },
+	door = { 1.23, "foley", 0.35 },
+	dispatch = { 0.63, "radio", 0.32 },
+	relay = { 1.27, "foley", 0.38 },
+	chime = { 1.29, "radio", 0.29 },
+	phone = { 1.24, "radio", 0.39 },
+	vhs = { 1.42, "radio", 0.38 },
+	punch = { 0.41, "foley", 0.38 },
+	bus = { 5.12, "ambience", 0.46 },
+}
+PCM.order = {
+	"rain",
+	"scan",
+	"punch",
+	"receipt",
+	"dispatch",
+	"door",
+	"step",
+	"chime",
+	"vents",
+	"chiller",
+	"wind",
+	"road",
+	"parcel",
+	"cart",
+	"mop",
+	"relay",
+	"phone",
+	"vhs",
+	"bus",
+}
+local tau = math.pi * 2
+local sin, exp = math.sin, math.exp
+local function strike(t, width)
+	return if t >= 0 and t < width * 9 then exp(-t / width) else 0
+end
+local function pulse(t, f)
+	return sin(t * tau * f)
+end
+local function waveform(key)
+	local seed = 1729 + assert(table.find(PCM.order, key)) * 7919
+	local function rand()
+		seed = seed * 48271 % 2147483647
+		return seed / 2147483647
+	end
+	local low, body, mid, air = 0, 0, 0, 0
+	local drop, ring, level = 0, 0, 0
+	local function nextSample(t, duration)
+		local white = 2 * rand() - 1
+		low += (white - low) * 0.019
+		body += (low - body) * 0.027
+		mid += (white - mid) * 0.15
+		air += (white - air) * 0.51
+		local bass = low - body
+		local hiss = air - mid
+		if key == "rain" then
+			-- A soft wash with individual large drops under the metal awning.
+			if rand() < 0.0019 then
+				drop, ring, level = t, 740 + rand() * 2600, rand() ^ 3
+			end
+			local age = t - drop
+			local ping = level * strike(age, 0.0048) * (pulse(age, ring) + pulse(age, ring * 1.37) * 0.21)
+			return (mid * 0.79 + air * 0.27 + white * 0.19 + bass * 1.34) * (0.96 + 0.09 * sin(t * 2.12))
+				+ 0.48 * ping
+		elseif key == "wind" then
+			local gust = 0.72 + 0.23 * sin(t * 1.58) + 0.17 * sin(t * 2.68)
+			return (bass * 3.7 + low * 0.87 + mid * 0.19) * gust + 0.029 * sin(t * 961 + 11 * sin(t * 2.77))
+		elseif key == "road" then
+			local pass = exp(-((t - 3.27) ^ 2) * 0.95)
+			local engine = sin(tau * (105 * t - 2.6 * t * t))
+			return ((low * 2.56 + mid * 0.27 + air * 0.054) * (0.23 + pass) + pass * 0.058 * engine)
+		elseif key == "chiller" then
+			local rotor = sin(t * 59.93 * tau) + 0.58 * pulse(t, 120) + 0.18 * pulse(t, 238.52)
+			return 0.147 * rotor + mid * 0.22 + bass * 0.69 + 0.038 * sin(3891 * t + 4 * math.sin(t * 5.5))
+		elseif key == "vents" then
+			return (mid * 0.48 + low * 1.52) * (0.95 + 0.062 * pulse(t, 22))
+				+ 0.068 * pulse(t, 86)
+				+ 0.026 * pulse(t, 172)
+		elseif key == "scan" then
+			return strike(t, 0.01) * hiss
+				+ 0.48 * strike(t - 0.021, 0.078) * (pulse(t, 1324) + 0.23 * pulse(t, 2648))
+		elseif key == "receipt" then
+			local motor = if t < 0.57 then 0.66 else 0.04
+			return motor
+					* (0.17 * pulse(t, 224) + 0.085 * pulse(t, 448) + hiss * 0.27 + 0.65 * strike(
+						t % 0.045,
+						0.011
+					) * mid)
+				+ strike(t - 0.622, 0.05) * (hiss + white * 0.47 + low)
+		elseif key == "step" then
+			return (low * 3 + 0.28 * pulse(t, 96)) * strike(t, 0.04)
+				+ (0.52 * mid + hiss * 0.17) * strike(t - 0.076, 0.063)
+				+ 0.17 * white * strike(t - 0.018, 0.016)
+		elseif key == "cart" then
+			local a = t % 0.32
+			local tick = strike(a, 0.038) + 0.73 * strike(a - 0.087, 0.03)
+			return 2 * bass
+				+ 0.17 * mid
+				+ tick * (0.34 * pulse(t, 1079) + 0.18 * pulse(t, 1982) + 0.5 * white)
+		elseif key == "parcel" then
+			return (1.92 * bass + 0.77 * mid + 0.17 * hiss) * (0.25 + 0.42 * sin(47 * t) ^ 2)
+				+ strike(t - 0.39, 0.058) * (low * 3 + 0.21 * pulse(t, 94))
+		elseif key == "mop" then
+			local swish = sin(t * math.pi / duration)
+			return swish * (mid * 0.45 + hiss * 0.24) + swish ^ 7 * 0.04 * sin(t * 5825 + 24 * sin(19 * t))
+		elseif key == "door" then
+			local slide = sin(t * math.pi / duration)
+			return slide * (mid * 0.72 + low + hiss * 0.12 + 0.081 * pulse(t, 219) + 0.044 * pulse(t, 394))
+				+ (strike(t, 0.054) + strike(t - 1.067, 0.049)) * (0.81 * mid + low * 2.6)
+		elseif key == "dispatch" then
+			return (0.94 * hiss + 0.27 * white) * (strike(t, 0.116) + 0.5 * strike(t - 0.41, 0.048))
+				+ 0.21 * pulse(t, 920) * strike(t - 0.27, 0.031)
+		elseif key == "relay" then
+			return (strike(t, 0.049) + strike(t - 0.097, 0.03)) * (white * 0.47 + mid * 1.54)
+				+ strike(t - 0.08, 0.32) * (0.21 * pulse(t, 63) + low * 2.75)
+		elseif key == "chime" then
+			return (0.42 * pulse(t, 1067) + 0.21 * pulse(t, 1651) + 0.077 * pulse(t, 2411)) * strike(t, 0.29)
+				+ white * 0.41 * strike(t, 0.009)
+		elseif key == "phone" then
+			local bell = strike(t % 0.079, 0.044)
+			return (if t < 0.765 then bell else strike(t - 0.765, 0.15))
+				* (pulse(t, 933) + 0.41 * pulse(t, 1727) + 0.27 * pulse(t, 2451))
+		elseif key == "vhs" then
+			local sweep = sin(t * math.pi / duration)
+			return sweep * (mid * 0.21 + 0.088 * sin(tau * (274 * t + 242 * t * t)) + 0.04 * pulse(t, 573))
+				+ strike(t - 1.18, 0.074) * mid * 1.5
+		elseif key == "punch" then
+			return (strike(t, 0.047) + strike(t - 0.127, 0.03) * 0.77)
+					* (mid + low * 2.64 + 0.35 * pulse(t, 169))
+				+ strike(t - 0.041, 0.015) * hiss
+		elseif key == "bus" then
+			local idle = sin(tau * (71 * t - 3.27 * t * t))
+			return (0.72 * low + 0.14 * idle + 0.13 * bass) * (0.81 + 0.14 * pulse(t, 9.14))
+				+ strike(t - 3.78, 0.515) * (0.78 * hiss + 0.45 * mid)
+		end
+		error("Unknown cue " .. key)
+	end
+	return nextSample
+end
+function PCM.render(key, pause)
+	local spec = assert(PCM.spec[key])
+	local frames = math.round(PCM.rate * spec[1])
+	local loop = spec[4]
+	local overlap = if loop then 14400 else 0
+	local sample = waveform(key)
+	local data = buffer.create(frames * 4)
+	local peak = 0
+	for i = 0, frames + overlap - 1 do
+		local t = i / PCM.rate
+		local value = sample(t, spec[1])
+		if loop and i >= frames then
+			local theta = (i - frames) / overlap * math.pi * 0.5
+			value = value * math.cos(theta) + buffer.readf32(data, (i - frames) * 4) * math.sin(theta)
+		elseif not loop then
+			value *= math.min(1, t * 450, (spec[1] - t) * 24)
+		end
+		peak = math.max(peak, math.abs(value))
+		buffer.writef32(data, (i % frames) * 4, value)
+		if pause and i % 12288 == 12287 then
+			pause()
+		end
+	end
+	assert(peak > 0.01, "empty effect")
+	local gain = 0.69 / peak
+	for i = 0, frames - 1 do
+		buffer.writef32(data, i * 4, buffer.readf32(data, i * 4) * gain)
+		if pause and i % 65536 == 65535 then
+			pause()
+		end
+	end
+	return data
+end
+return PCM

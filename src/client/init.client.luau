@@ -33,6 +33,7 @@ local Camera = require(script:WaitForChild("Camera"))
 local Print = require(script:WaitForChild("Print"))
 local Interface = require(script:WaitForChild("Interface"))
 local Environment = require(script:WaitForChild("Environment"))
+local Sound = require(script:WaitForChild("Sound"))
 local Scene = require(script:WaitForChild("Scene"))
 local map = workspace:WaitForChild("BirchFalls")
 while #map:GetDescendants() < (map:GetAttribute("Stations") or math.huge) do
@@ -63,6 +64,7 @@ app.ui = Print.new(app, gui)
 local camera = Camera.new(app)
 local scene = Scene.new(app, map)
 local environment = Environment.new(app, map, scene.fx)
+local sound = Sound.new(app, map)
 local sight = RaycastParams.new()
 sight.FilterType = Enum.RaycastFilterType.Include
 sight.FilterDescendantsInstances = { map }
@@ -209,6 +211,10 @@ local function notify(now)
 	if app.current then
 		app.message.Text = app.current.text
 		app.speaker.Text = app.current.by or "СМЕНА   /   17"
+	elseif app.effect and app.options.captions and app.mode == "play" and app.effect.untilTime > now then
+		app.toast.Visible = true
+		app.message.Text = app.effect.text
+		app.speaker.Text = "ЗВУК"
 	end
 end
 function app:menu()
@@ -219,6 +225,7 @@ function app:menu()
 	self:go("title")
 end
 function app:line(data)
+	sound:line(data)
 	if data.panel then
 		if not self.state or self.mode == "result" or self.mode == "departure" then
 			return
@@ -316,6 +323,7 @@ end
 local function receiveState(s, w)
 	local old, previous, prev = app.me, app.state, app.customer
 	app.state, app.me = s, w
+	sound:sync(previous, s, old, w)
 	scene:sync(s)
 	if s.phase == "result" then
 		app.report, app.count = s, 0
@@ -437,6 +445,7 @@ Run:BindToRenderStep("Night17.Camera", Enum.RenderPriority.Camera.Value + 1, fun
 	camera:step(dt)
 	scene:step(now, dt)
 	environment:step(now, dt)
+	sound:step(now, dt)
 	if now < nextUpdate then
 		return
 	end

@@ -169,15 +169,9 @@ function Props:sync(s)
 		if changed(key, on) then
 			local p = self[key]
 			self["Relay" .. i].Color = Build.color(if on then "led" else "coal")
-			slide(
-				p,
-				{
-					CFrame = self.orig[p]
-						* CF(0, if on then 0 else -0.63, 0)
-						* A(if on then 0 else -0.75, 0, 0),
-				},
-				0.19
-			)
+			slide(p, {
+				CFrame = self.orig[p] * CF(0, if on then 0 else -0.63, 0) * A(if on then 0 else -0.75, 0, 0),
+			}, 0.19)
 		end
 	end
 end
