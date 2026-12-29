@@ -48,6 +48,9 @@ end)
 r.implementMethod("Instance", "GetPropertyChangedSignal", event)
 local size = r.Vector2.new(1280, 720)
 game.Workspace.CurrentCamera.ViewportSize = size
+r.implementMethod("Camera", "WorldToScreenPoint", function()
+	return V.new(size.X / 2, size.Y / 2, 1)
+end)
 place.overrides.Instance = {
 	new = function(class)
 		local obj = r.Instance.new(class)
@@ -236,3 +239,108 @@ press("One")
 assert(state.served == 1 and not me.till)
 press("E")
 print("OK · server and client startup, UI, simulated remote, first transaction", root.Position)
+local function click(words)
+	for _, obj in ui:GetDescendants() do
+		if
+			obj:IsA("TextButton")
+			and obj:FindFirstChild("Caption")
+			and string.find(obj.Caption.Text, words, 1, true)
+		then
+			obj.Activated:fire()
+			tick(0.27)
+			return
+		end
+	end
+	error("missing active control: " .. words)
+end
+local function look(x, z, yaw, pitch)
+	local h = 3.18
+	char:PivotTo(CF.new(x, h, z))
+	local function mouse()
+		return r.Vector2.new(-(yaw or 0) / 0.0029, -(pitch or 0) / 0.0029)
+	end
+	input.GetMouseDelta = mouse
+	tick(0.14)
+	input.GetMouseDelta = function()
+		return r.Vector2.zero
+	end
+end
+local function at(x, z)
+	char:PivotTo(CF.new(x, 3.18, z))
+	tick(0.23)
+	press("E")
+end
+at(-9, 20)
+assert(state.clues.stub, "ticket not acquired")
+press("Q")
+press("R")
+click("Журнал")
+click("копирка")
+press("Q")
+click("К рации")
+press("Q")
+at(-7, -30)
+press("One")
+assert(me.carry == "box" and me.dept == 1)
+at(-18, 10)
+assert(not me.carry and state.stock[1] == 3)
+press("M")
+click("Звук и титры")
+press("Q")
+press("Q")
+at(21.5, -31)
+assert(state.clues.archive)
+press("Q")
+at(32.5, -31)
+assert(me.feed == 1)
+press("Four")
+assert(me.feed == 4)
+press("Q")
+assert(not me.feed)
+while not state.power and time < state.start + 273 do
+	tick(0.5)
+end
+assert(state.power)
+at(-32, -34)
+for i = 1, 3 do
+	press(({ "One", "Two", "Three" })[state.power.order[i]])
+end
+assert(state.fixed)
+while not state.trace and time < state.start + 407 do
+	tick(0.5)
+end
+assert(state.incident and state.incident.key == "tape")
+at(32.5, -31)
+press("Four")
+tick(1)
+press("E")
+assert(not me.feed and state.clues.footage)
+press("Q")
+press("R")
+click("судьбу")
+click("Сохранить")
+assert(state.saved == 1)
+look(12, 21, math.pi)
+press("E")
+assert(state.beacon)
+while state.phase == "work" do
+	tick(0.5)
+end
+assert(state.phase == "closing")
+press("R")
+click("голосование")
+click("Остановить рейс")
+assert(me.vote == "ride")
+tick(7)
+assert(state.phase == "departure" and state.outcome == "ride")
+for _ = 1, 57 do
+	tick(0.25)
+end
+assert(state.phase == "result" and root.Anchored)
+press("Return")
+assert(state.phase == "intro" and not state.carbon and not me.vote and not state.power)
+press("E")
+assert(state.phase == "work")
+print(
+	"OK · real panel callbacks via test signals, transfer, restock, breaker, CCTV, evidence, vote, ending and replay"
+)

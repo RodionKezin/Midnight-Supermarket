@@ -107,7 +107,6 @@ local function feed(r, w, verb, arg, now)
 	if verb == "use" then
 		w.feed = 1
 		w.since = now
-		r:panel(w, "video")
 	elseif verb == "watch" and w.feed then
 		local index = tonumber(arg)
 		if not index or not Store.cameras[index] then

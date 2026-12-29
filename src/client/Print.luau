@@ -52,6 +52,13 @@ function Print.label(parent, x, y, w, h, words, size, color, font, align, wrap)
 	return l
 end
 
+function Print.hint(action, ch)
+	if Input:GetLastInputType() == Enum.UserInputType.Gamepad1 then
+		local pad = ({ E = "X", Q = "B", M = "Y", R = "LB" })[ch]
+		return if pad then action .. "   [" .. pad .. "]" else action
+	end
+	return if Input.TouchEnabled then action else action .. "   [" .. ch .. "]"
+end
 function Print:button(parent, x, y, w, h, title, fn, style, hotkey)
 	local paper = style == "paper"
 	local on = style == "on"
@@ -102,7 +109,14 @@ function Print:block(w, h, color, ax, ay, px, py, alpha)
 	f.AnchorPoint = Vector2.new(ax or 0.5, ay or 0.5)
 	f.Position = UDim2.fromScale(px or 0.5, py or 0.5)
 	local scaler = Instance.new("UIScale")
-	scaler.Scale = math.min(self.scale, (self.w - 16) / w, (self.h - 14) / h)
+	local x, y = f.Position.X.Scale, f.Position.Y.Scale
+	local function extent(t, a, n)
+		local left = if a > 0 then (t * n - 6) / a else math.huge
+		local right = if a < 1 then ((1 - t) * n - 6) / (1 - a) else math.huge
+		return math.max(0.1, math.min(left, right))
+	end
+	scaler.Scale =
+		math.min(self.scale, extent(x, f.AnchorPoint.X, self.w) / w, extent(y, f.AnchorPoint.Y, self.h) / h)
 	scaler.Parent = f
 	return f
 end
@@ -126,7 +140,9 @@ function Print:reset()
 	self.root:ClearAllChildren()
 	self.w = math.max(240, self.root.AbsoluteSize.X)
 	self.h = math.max(210, self.root.AbsoluteSize.Y)
-	self.scale = math.clamp(self.h / 710, 0.86, 1.34)
+	self.compact = self.w < 555 or self.w / self.h < 1.16
+	self.scale = math.clamp(math.min(self.h / 690, self.w / 890), 0.9, 1.34)
+	self.app.advice, self.app.deadline, self.app.stamp = nil, nil, nil
 	self.first = nil
 	table.clear(self.keys)
 end

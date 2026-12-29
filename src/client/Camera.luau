@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local Input = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local Store = require(game.ReplicatedStorage.Shared.Store)
 local player = Players.LocalPlayer
 local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
@@ -74,7 +75,7 @@ function Camera:step(dt)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local mouse = app.mode == "play"
+	local mouse = app.mode == "play" and not GuiService.MenuIsOpen
 	local lock = mouse and Input.MouseEnabled
 	Input.MouseBehavior = if lock then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
 	Input.MouseIconEnabled = not lock
@@ -84,14 +85,24 @@ function Camera:step(dt)
 	end
 	cam.CameraType = Enum.CameraType.Scriptable
 	local elapsed = os.clock() - self.origin
+	local portrait = cam.ViewportSize.X < cam.ViewportSize.Y * 1.16 or cam.ViewportSize.X < 555
 	if not app.state or app.state.phase == "result" then
 		local drift = if app.options.motion then math.sin(elapsed * 0.075) * 4 else 0
 		cam.CFrame = CFrame.lookAt(V(-22 + drift, 5.05, 65), V(-6, 7.35, 28))
 		cam.FieldOfView = if cam.ViewportSize.X < cam.ViewportSize.Y then 79 else 54
+	elseif app.mode == "video" and app.me.feed then
+		local feed = Store.cameras[app.me.feed]
+		cam.CFrame = CFrame.lookAt(V(table.unpack(feed.eye)), V(table.unpack(feed.aim)))
+		cam.FieldOfView = if portrait then 78 else 58
 	elseif app.mode == "cash" then
 		local x = Store.counters[app.lane]
-		cam.CFrame = CFrame.lookAt(V(x - 0.48, 6.15, 20.85), V(x + 1.35, 3.77, 15.65))
-		cam.FieldOfView = 65
+		cam.CFrame = if portrait
+			then CFrame.lookAt(V(x - 2.1, 9.7, 21.95), V(x - 0.35, 1.27, 16.92))
+			else CFrame.lookAt(V(x - 2.85, 8.6, 19.65), V(x + 1.05, 3.67, 15.25))
+		cam.FieldOfView = if portrait then 86 else 58
+	elseif app.mode == "departure" then
+		cam.CFrame = CFrame.lookAt(V(4, 4.91, 36), V(17, 4.8, 47))
+		cam.FieldOfView = if portrait then 80 else 54
 	elseif root and hum and not root.Anchored then
 		if mouse then
 			local d = Input:GetMouseDelta()

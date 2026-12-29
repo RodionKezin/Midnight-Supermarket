@@ -147,9 +147,8 @@ function Director:duty(r, now)
 		if
 			r.s.incident
 			and (
-				(key == "truck" and r.s.incident.key == "open") or (
-					key == "frost" and r.s.incident.key == "cold"
-				)
+				(key == "truck" and r.s.incident.key == "open")
+				or (key == "frost" and r.s.incident.key == "cold")
 			)
 		then
 			continue
@@ -169,12 +168,16 @@ function Director:advance(r, now, positions, busy)
 	local elapsed = now - s.start
 	if s.phase == "closing" then
 		local n = s.votes.ride + s.votes.seal + s.votes.copy
+		local previous = s.deciding
 		if n == s.team and s.team > 0 then
-			self.finalAt = self.finalAt or now + 6
+			s.deciding = s.deciding or now + 6
 		else
-			self.finalAt = nil
+			s.deciding = nil
 		end
-		if now >= s.finish - 14 or (self.finalAt and now >= self.finalAt) then
+		if previous ~= s.deciding then
+			r:dirty()
+		end
+		if now >= s.finish - 14 or (s.deciding and now >= s.deciding) then
 			Mystery.finish(r, now)
 		end
 		return nil
