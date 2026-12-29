@@ -48,8 +48,15 @@ local Store = {
 	},
 }
 
-export type Station =
-	{ x: number, y: number, z: number, label: string, reach: number?, lane: number?, dept: number? }
+export type Station = {
+	x: number,
+	y: number,
+	z: number,
+	label: string,
+	reach: number?,
+	lane: number?,
+	dept: number?,
+}
 local sites: { [string]: Station } = {}
 local function site(key, x, y, z, label, reach)
 	sites[key] = { x = x, y = y, z = z, label = label, reach = reach }
@@ -61,10 +68,11 @@ site("cctv", 32.5, 4.6, -35.7, "Видеонаблюдение")
 site("breaker", -32, 4.5, -38.5, "Щит питания")
 site("mop", -20, 3.6, -37.4, "Взять швабру")
 site("stock", -7, 3.3, -34.3, "Получить коробку")
-site("back", 0.5, 4, -40, "Дверь приёмки", 6)
+site("back", 3.54, 4.26, -39.19, "Дверь приёмки", 6)
+site("outer", 3.54, 4.26, -40.78, "Дверь приёмки", 6)
 site("dock", -6, 3.4, -46.5, "Проверить поставку")
-site("phone", -31, 4.5, 24.9, "Телефон у окна")
-site("stop", 17, 4.6, 43, "Расписание у дороги")
+site("phone", -31, 4.5, 24.22, "Телефон у окна")
+site("stop", 17, 4.6, 42.64, "Расписание у дороги")
 site("beacon", 12, 4.3, 24.8, "Вывеска остановки")
 site("spill", 3, 0.25, 21, "Вытереть следы", 8)
 site("cart", -10, 3, 35, "Забрать тележку")
