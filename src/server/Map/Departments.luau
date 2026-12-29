@@ -184,6 +184,7 @@ local function backWall(root)
 	end
 	b:box("Minute", -18, 7.83, 0.45, 0.075, 1.35, 0.045, "wine")
 	b:box("Hour", -18, 7.59, 0.47, 0.12, 0.94, 0.04, "ink")
+	b:box("Second", -18, 7.71, 0.495, 0.037, 1.87, 0.028, "mustard")
 	b:round("Boss", -18, 7.25, 0.51, 0.115, 0.1, "coal", "z")
 	-- Small end-of-night sale next to the office passage.
 	local endcap = root:section("Clearance", 19, 0, -14)

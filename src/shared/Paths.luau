@@ -57,7 +57,16 @@ function Paths.line(dept, lane, slot)
 	local x = Store.departments[dept].stop
 	local register = Store.counters[lane]
 	local side = if lane == 1 then 1 else -1
-	return { x, -2, x, 8.5, register + side * (slot - 1) * 3.8, 8.5, register + side * (slot - 1) * 3.8, 12.45 }
+	return {
+		x,
+		-2,
+		x,
+		8.5,
+		register + side * (slot - 1) * 3.8,
+		8.5,
+		register + side * (slot - 1) * 3.8,
+		12.45,
+	}
 end
 
 function Paths.advance(c, lane, slot)

@@ -59,7 +59,32 @@ local function gondola(root, i, row)
 		cap:sign("0" .. i, 0, 4.62, 0.12, 2.57, 1.41, row.color, "cream", Enum.Font.GothamBlack)
 		cap:sign(row.title, 0, 3.4, 0.12, 3.27, 0.72, row.color, "paper")
 		cap:box("Keyline", 0, 2.84, 0.11, 2.77, 0.04, 0.04, "paper")
-		cap:sign("EVERYDAY\nLOW PRICE", 0, 1.65, 0.13, 2.56, 1.34, "paper", row.color, Enum.Font.ArialBold)
+		local feature = Store.products[products[1]]
+		cap:sign(
+			feature[2] .. "   /   " .. Store.money(feature[3]),
+			0,
+			1.19,
+			0.15,
+			2.82,
+			0.57,
+			"paper",
+			row.color,
+			Enum.Font.ArialBold
+		)
+		cap:box("Sampler", 0, 1.58, 0.33, 2.84, 0.13, 0.63, "tile", M.Metal)
+		if i == 1 then
+			for _, dx in { -0.58, 0.58 } do
+				cap:round("Display tin", dx, 2.15, 0.32, 0.455, 1.04, feature[5], "y")
+			end
+			cap:sign("COFFEE", 0, 2.18, 0.79, 2, 0.44, "wine", "cream")
+		elseif i == 2 then
+			cap:sign("2 FOR $1.49", 0, 2.13, 0.18, 2.48, 0.85, "mustard", "coal", Enum.Font.GothamBlack)
+		else
+			for j = -1, 1 do
+				cap:box("Blister pack", j * 0.76, 2.18, 0.22, 0.67, 0.94, 0.15, "sky")
+				cap:round("Battery", j * 0.76, 2.11, 0.37, 0.16, 0.64, "mustard")
+			end
+		end
 	end
 	for _, x in { -2.45, 2.45 } do
 		b:round("Hang", x, 10, 4.8, 0.02, 2.8, "iron")

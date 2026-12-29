@@ -60,7 +60,7 @@ local function staff(root)
 	end
 	b:box("Mat", 0, 0.027, 3.1, 5.4, 0.041, 4.2, "50504B", M.Fabric)
 	b:sign("STAFF   /   17", 0, 9, -7.62, 6, 0.77, "moss", "paper")
-	b:sign("←  TO SALES", 0, 8.95, 8.62, 5.75, 1, "wine", "paper", Enum.Font.ArialBold).CFrame = CFrame.new(
+	b:sign("TO SALES  >", 0, 8.95, 8.62, 5.75, 1, "wine", "paper", Enum.Font.ArialBold).CFrame = CFrame.new(
 		10,
 		8.95,
 		-23.38
@@ -217,6 +217,10 @@ return function(root)
 		local sign = b:section("Directions", x, 8.14, 0, if i == 1 then 90 else -90)
 		sign:sign(if i == 1 then "POWER  /  MOPS" else "OFFICE  /  CCTV", 0, 0, 0, 5.41, 1, "moss", "cream")
 	end
+	local guide = b:section("Wayfinding", 10, 6.17, 3.13, 180)
+	guide:sign("SALES FLOOR    >", 0, 0, 0, 6.6, 1.26, "moss", "paper")
+	local out = b:section("Exit", 0, 8.12, 2.97, 180)
+	out:sign("SALES FLOOR", 0, 0, 0, 6.37, 1.05, "wine", "cream")
 	for z = -1, 1 do
 		b:box("Utility run", 0, 10.98, z * 0.29 + 2.21, 75, 0.12, 0.13, "metal", M.Metal)
 	end

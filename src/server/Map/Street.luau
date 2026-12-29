@@ -61,10 +61,30 @@ end
 
 local function dock(b)
 	Vehicle.truck(b)
+	for x = -10, 10, 4 do
+		b:box("Safety hatch", x, -0.22, -48.83, 0.21, 0.027, 5.25, "9F8751", M.Concrete, false, A(0, -0.6, 0))
+	end
+	b:box("Bay line", 0, -0.22, -51, 23, 0.028, 0.19, "B79968", M.Concrete)
+	b:box("Retaining wall", 0, 2.74, -67, 157, 6.21, 0.67, "384448", M.Concrete)
+	for i = -3, 3 do
+		local x = i * 21
+		b:box(
+			"Freight building",
+			x,
+			5,
+			-92 + math.sin(i * 5) * 7,
+			23,
+			20 + i % 3 * 6,
+			21,
+			"272E36",
+			M.Concrete
+		)
+	end
+	b:box("Embankment", 0, -1.47, -93, 304, 1.47, 81, "283539", M.Grass)
 	b:box("Dock", -1, -0.24, -43, 23, 0.47, 6, "iron", M.Concrete, true)
 	b:box("Carton", -6, 1.35, -47.7, 3.4, 3.18, 2.19, "wood", M.Wood, true)
 	b:box("Tape", -6, 1.35, -47.7, 0.38, 3.26, 2.24, "tile")
-	b:sign("017   •   IN", -5.34, 2.27, -46.55, 1.16, 0.49, "paper", "ink", Enum.Font.Code)
+	b:sign("B F   /   IN", -5.34, 2.27, -46.55, 1.16, 0.49, "paper", "ink", Enum.Font.Code).Name = "Manifest"
 	b:box("Clipboard", -6, 3.04, -47.45, 1.34, 0.17, 1.75, "paper", nil, false, A(-0.1, -0.25, 0))
 	local light = b:box("Porch", 1.2, 8.58, -40.66, 3.23, 0.35, 0.38, "ECC894", M.Neon)
 	Build.light(light, "F5BC81", 20, 2, "service")
@@ -193,7 +213,14 @@ return function(root)
 	Vehicle.car(b, 36.5, 46, 183, "365263", false)
 	Vehicle.car(b, -45.5, 45, 3, "A49578", false)
 	for _, v in
-		{ { -29, 36, 0 }, { 28, 34, 0 }, { -45, -21, 95 }, { 47, -15, -90 }, { 13, 77, 180 }, { -39, 77, 180 } }
+		{
+			{ -29, 36, 0 },
+			{ 28, 34, 0 },
+			{ -45, -21, 95 },
+			{ 47, -15, -90 },
+			{ 13, 77, 180 },
+			{ -39, 77, 180 },
+		}
 	do
 		lamp(b, table.unpack(v))
 	end

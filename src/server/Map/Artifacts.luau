@@ -28,7 +28,8 @@ local function lobby(root)
 	lost:sign("LOST & FOUND", 0, 2.81, 0.94, 3, 0.62, "paper", "ink")
 	lost:box("Mitten", -0.91, 3.34, 0.04, 0.83, 0.23, 1.1, "mustard", M.Fabric, false, A(0, 0.4, 0.03))
 	lost:box("Pass", 0.54, 3.36, 0.4, 0.73, 0.09, 1.05, "paper", nil, false, A(0, -0.24, 0)).Name = "Fare"
-	local notice = b:section("Notice", -28, 0, 0.19)
+	Build.text(lost.parent.Fare, "17   BF", "wine", Enum.Font.Code, Enum.NormalId.Top)
+	local notice = b:section("Bulletin", -28, 0, 0.19)
 	notice:box("Backing", 0, 5, 0, 4.65, 5.8, 0.19, "mahogany", M.Wood)
 	notice:sign(
 		"NIGHT BUS\nDISCONTINUED\n\n11 / 1989",
@@ -46,7 +47,8 @@ local function lobby(root)
 	beacon:box("Mast", 0, 5, 0, 1.75, 7.45, 0.42, "iron", M.Metal)
 	beacon:box("Switch box", 0, 4.47, 0.38, 1.7, 2, 0.44, "tile", M.Metal)
 	beacon:sign("BUS", 0, 4.99, 0.61, 1.37, 0.53, "ink", "paper")
-	beacon:box("Toggle", 0, 4.23, 0.77, 0.48, 0.58, 0.48, "wine", nil, false, A(0.37, 0, 0)).Name = "Switch"
+	beacon:box("Toggle", 0, 4.23, 0.77, 0.48, 0.58, 0.48, "wine", nil, false, A(0.37, 0, 0)).Name =
+		"RouteSwitch"
 	local lamp = beacon:box("StopLamp", 0, 7.87, 0, 3.33, 1.38, 0.6, "504735")
 	Build.text(lamp, "17", "cream", Enum.Font.ArialBold, Enum.NormalId.Front, true)
 	Build.text(lamp, "17", "cream", Enum.Font.ArialBold, Enum.NormalId.Back, true)

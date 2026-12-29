@@ -12,7 +12,19 @@ local function hull(p, cf)
 	local pos = cf.Position
 	local right, back = cf.RightVector, -cf.LookVector
 	local w, h, d = p.Size.X / 2, p.Size.Y / 2, p.Size.Z / 2
-	return { p = p, x = pos.X, y = pos.Y, z = pos.Z, ax = right.X, az = right.Z, bx = back.X, bz = back.Z, w = w, h = h, d = d }
+	return {
+		p = p,
+		x = pos.X,
+		y = pos.Y,
+		z = pos.Z,
+		ax = right.X,
+		az = right.Z,
+		bx = back.X,
+		bz = back.Z,
+		w = w,
+		h = h,
+		d = d,
+	}
 end
 for _, v in world.map:GetDescendants() do
 	if v:IsA("BasePart") then
@@ -38,7 +50,8 @@ local function blocked(x, z, radius)
 	for _, v in hulls do
 		local dx, dz = x - v.x, z - v.z
 		if
-			math.abs(dx * v.ax + dz * v.az) < v.w + radius and math.abs(dx * v.bx + dz * v.bz) < v.d + radius
+			math.abs(dx * v.ax + dz * v.az) < v.w + radius
+			and math.abs(dx * v.bx + dz * v.bz) < v.d + radius
 		then
 			return v.p
 		end

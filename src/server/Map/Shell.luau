@@ -118,4 +118,27 @@ return function(root)
 		Enum.Font.Code
 	)
 	time:round("Tack", -3.6, 5.94, -0.03, 0.065, 0.1, "wine", "z")
+	local rack = time:section("Time cards", 2.97, 5, -0.2)
+	rack:box("Index", 0, 0, 0, 2.32, 3.85, 0.2, "iron", M.Metal)
+	rack:sign("NIGHT", 0, 1.64, 0.15, 1.98, 0.46, "wine", "cream")
+	for i = 0, 3 do
+		local y = 1.07 - i * 0.78
+		rack:box("Pocket", 0, y - 0.22, 0.24, 2.2, 0.43, 0.25, "sage", M.Metal)
+		local slip = rack:sign(
+			({ "E. LEE", "M. DALE", "R. HALL", "17" })[i + 1],
+			0,
+			y + 0.05,
+			0.2,
+			1.79,
+			0.45,
+			if i == 2 then "mustard" else "paper",
+			"ink",
+			Enum.Font.Code
+		)
+		if i == 2 then
+			slip.CFrame *= A(0, 0, 0.076)
+		end
+	end
+	local tab = time.parent.PunchCard
+	Build.text(tab, "17\n| ||| ||", "ink", Enum.Font.Code)
 end

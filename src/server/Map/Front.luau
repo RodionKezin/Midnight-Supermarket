@@ -47,7 +47,7 @@ return function(root)
 	b:box("Paint", 3, 13.92, 29.68, 36, 5.17, 0.12, "wine")
 	b:round("Disc", -11.5, 13.92, 29.77, 2.16, 0.15, "cream", "z")
 	b:round("Moon", -11.12, 14.33, 29.9, 1.71, 0.15, "wine", "z")
-	b:sign("MIDNIGHT", 5.5, 14.48, 29.81, 26, 3.75, "wine", "cream", Enum.Font.GothamBlack, true)
+	b:sign("M I D N I G H T", 5.5, 14.67, 29.81, 28, 3.7, "wine", "cream", Enum.Font.GothamBlack, true)
 	b:sign(
 		"S   U   P   E   R   M   A   R   K   E   T",
 		5.5,
@@ -60,6 +60,25 @@ return function(root)
 		Enum.Font.GothamBold,
 		true
 	)
+	-- Window cards are painted on both sides of the glass.
+	local promo = b:section("Weekend", -15.9, 5, 26.17)
+	promo:box("Poster", 0, 0, 0, 4.37, 4.91, 0.07, "paper")
+	promo:sign("NORTH", 0, 1.61, 0.09, 4.01, 0.94, "wine", "paper", Enum.Font.GothamBlack)
+	promo:sign("HOT COFFEE", 0, 0.5, 0.09, 3.93, 0.65, "paper", "wine")
+	promo:sign("49¢", 0, -0.71, 0.09, 3.61, 1.62, "paper", "wine", Enum.Font.GothamBlack)
+	promo:sign("6 AM  /  10 AM", 0, -1.91, 0.09, 4, 0.55, "wine", "paper")
+	Build.text(
+		promo.parent.Poster,
+		"WEEKEND\n SPECIAL  /  49¢",
+		"wine",
+		Enum.Font.GothamBlack,
+		Enum.NormalId.Front
+	)
+	local decal = b:section("Service", -3.4, 6.02, 26.19)
+	decal:round("Badge", 0, 0, 0, 1.63, 0.13, "mustard", "z")
+	decal:round("Field", 0, 0, 0.077, 1.47, 0.12, "moss", "z")
+	decal:sign("24", 0, 0.15, 0.162, 2.4, 1.55, "moss", "cream", Enum.Font.GothamBlack, true)
+	decal:sign("HOURS", 0, -0.74, 0.162, 2.1, 0.52, "moss", "paper", nil, true)
 	b:box("Sidewalk", 0, -0.25, 29, 83, 0.5, 6.5, "90908A", M.Concrete, true)
 	b:box("Curb", 0, -0.18, 32.3, 83, 0.36, 0.36, "A69372", M.Concrete, true)
 	local back = b:section("StockDoor", 0.5, 0, -40)

@@ -3,7 +3,7 @@
 local Vehicle = {}
 local M = Enum.Material
 local A = CFrame.Angles
-local V = Vector3.new
+
 local function wheels(b, track, rear, front, r)
 	for _, side in { -1, 1 } do
 		for _, z in { rear, front } do
@@ -82,6 +82,9 @@ function Vehicle.truck(parent)
 		b:box("Stripe", s * 4.3, 5, -2.8, 0.082, 0.81, 16.14, "moss")
 		b:box("Stop", s * 3.38, 2.89, -11.17, 1.11, 0.43, 0.16, "wine", M.Neon)
 	end
+	local paint = b:section("Fleet", -4.32, 7.58, -2.83, -90)
+	paint:sign("N O R T H", 0, 0.53, 0, 12.43, 2.33, "B5AD90", "wine", Enum.Font.GothamBlack)
+	paint:sign("COFFEE     •     PORTLAND", 0, -0.98, 0, 11.92, 0.66, "B5AD90", "moss")
 	wheels(b, 7.45, -6.35, 8.88, 1.55)
 end
 
