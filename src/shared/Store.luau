@@ -108,6 +108,9 @@ function Store.money(cents: number): string
 end
 
 function Store.time(s, now)
+	if s.outcome then
+		return "00:17"
+	end
 	local minute = math.floor(math.clamp((now - s.start) / Store.duration, 0, 1) * 30)
 	local value = (23 * 60 + 47 + minute) % 1440
 	return string.format("%02d:%02d", math.floor(value / 60), value % 60)

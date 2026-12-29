@@ -155,6 +155,10 @@ local function join(p, now)
 		epoch += 1
 		revision = -1
 	end
+	if round.staff[uid(p)] then
+		send(p)
+		return
+	end
 	if round:join(uid(p)) then
 		if p.Character then
 			task.spawn(position, p, p.Character)
@@ -162,7 +166,16 @@ local function join(p, now)
 		publish()
 	else
 		send(p)
-		remote:FireClient(p, "line", epoch, { text = "Все четыре места заняты." })
+		remote:FireClient(
+			p,
+			"line",
+			epoch,
+			{
+				text = if round.s.phase == "departure"
+					then "Последний рейс. Смена вот-вот закончится."
+					else "Все четыре места заняты.",
+			}
+		)
 	end
 end
 
@@ -176,9 +189,8 @@ remote.OnServerEvent:Connect(function(p, verb, id, arg, clientEpoch)
 		return
 	end
 	if
-		verb == "join" and (
-			epoch == clientEpoch or (clientEpoch == epoch - 1 and round and now - round.s.start < 3)
-		)
+		verb == "join"
+		and (epoch == clientEpoch or (clientEpoch == epoch - 1 and round and now - round.s.start < 3))
 	then
 		join(p, now)
 	elseif clientEpoch ~= epoch then

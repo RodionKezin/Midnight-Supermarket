@@ -2,6 +2,8 @@ local Store = require(if script then game.ReplicatedStorage.Shared.Store else ".
 local Focus = require(if script then game.ReplicatedStorage.Shared.Focus else "../shared/Focus")
 local Director = require(if script then script.Parent.Director else "./Director")
 local Customers = require(if script then script.Parent.Customers else "./Customers")
+local Work = require(if script then script.Parent.Work else "./Work")
+local Mystery = require(if script then script.Parent.Mystery else "./Mystery")
 local Session = {}
 Session.__index = Session
 
@@ -11,6 +13,7 @@ function Session.new(seed, now)
 		director = Director.new(seed),
 		serial = 0,
 		order = 0,
+		seen = {},
 		revision = 0,
 		out = {},
 		s = {
@@ -28,9 +31,17 @@ function Session.new(seed, now)
 			lost = 0,
 			work = 0,
 			clues = {},
-			votes = {},
+			votes = { ride = 0, copy = 0, seal = 0 },
+			jobs = {},
+			reserved = { false, false, false, false, false, false },
+			journal = {},
+			saved = 0,
+			reported = 0,
+			missed = 0,
+			temp = 38,
 		},
 	}, Session)
+	self.s.weather = self.director:draw(3)
 	return self
 end
 
@@ -44,7 +55,7 @@ end
 
 function Session:join(uid)
 	local s = self.s
-	if self.staff[uid] or s.team >= Store.maxStaff or s.phase == "result" then
+	if self.staff[uid] or s.team >= Store.maxStaff or s.phase == "result" or s.phase == "departure" then
 		return false
 	end
 	local used = {}
@@ -67,9 +78,17 @@ function Session:leave(uid)
 		return
 	end
 	Customers.release(self, w)
+	Work.drop(self, w)
+	if w.vote then
+		self.s.votes[w.vote] -= 1
+	end
 	self.staff[uid] = nil
 	self.s.team -= 1
 	self:dirty()
+end
+
+function Session:panel(w, mode, key)
+	table.insert(self.out, { to = w.id, panel = mode, key = key })
 end
 
 function Session:open(now)
@@ -77,7 +96,7 @@ function Session:open(now)
 	self.director:open(now)
 	self:say(
 		nil,
-		"Первая касса слева из зала. Илай заезжает перед рейсом.",
+		"Из комнаты направо к SALES FLOOR. Илай скоро будет у первой кассы.",
 		"radio",
 		"МЭЙ  /  УПРАВЛЯЮЩАЯ"
 	)
@@ -85,6 +104,15 @@ function Session:open(now)
 end
 
 function Session:onSale(c, now)
+	self.director.lastSale = now
+	if c.key == "ruth" then
+		self.s.clues.ruth = true
+		self:say(
+			nil,
+			"На чеке подпись Рут. Номер 17 справа от входа. Оставьте ей свет.",
+			"paper"
+		)
+	end
 	if not self.s.carbon then
 		self.s.carbon = true
 		self:say(
@@ -101,8 +129,14 @@ function Session:tick(now, positions)
 		return
 	end
 	if now >= s.finish then
+		if not s.outcome then
+			Mystery.finish(self, now)
+		end
 		s.phase = "result"
 		self:dirty()
+		return
+	end
+	if s.phase == "departure" then
 		return
 	end
 	if s.phase == "intro" then
@@ -112,6 +146,13 @@ function Session:tick(now, positions)
 		return
 	end
 	for id, w in self.staff do
+		if positions and not positions[id] then
+			Work.drop(self, w)
+		end
+		if positions and w.feed and not Focus.inRange(positions[id], Store.sites.cctv) then
+			w.feed, w.since = nil, nil
+			self:dirty()
+		end
 		if w.till and positions then
 			local c = Customers.find(s, w.till)
 			if not c or not Focus.inRange(positions[id], Store.sites["till" .. c.lane]) then
@@ -120,7 +161,7 @@ function Session:tick(now, positions)
 		end
 	end
 	local busy = Customers.tick(self, now)
-	local key = self.director:service(s, now, busy)
+	local key = self.director:advance(self, now, positions or {}, busy)
 	if key then
 		Customers.spawn(self, key, now)
 	end
@@ -128,12 +169,34 @@ end
 
 function Session:act(uid, verb, id, arg, now, head, clear)
 	local w, s = self.staff[uid], self.s
-	if not w or not head or s.phase == "result" or now >= s.finish then
+	if not w or not head or s.phase == "result" or s.phase == "departure" or now >= s.finish then
 		return false
 	end
 	if verb == "cancel" then
 		Customers.release(self, w)
+		if w.feed then
+			w.feed, w.since = nil, nil
+			self:dirty()
+		end
 		return true
+	end
+	if w.till and (verb ~= "scan" and verb ~= "cash" and verb ~= "card") then
+		return false
+	end
+	if w.feed and (verb ~= "watch" and verb ~= "record") then
+		return false
+	end
+	if s.phase ~= "intro" then
+		if verb == "drop" then
+			if Work.drop(self, w) then
+				self:say(uid, "Предмет возвращён.", "box")
+				return true
+			end
+			return false
+		end
+		if verb == "ping" or verb == "evidence" or verb == "vote" then
+			return Mystery.radio(self, w, verb, id, arg, now)
+		end
 	end
 	local p = Focus.point(s, id, now)
 	if not Focus.inRange(head, p) or not clear(head, p) then
@@ -145,43 +208,23 @@ function Session:act(uid, verb, id, arg, now, head, clear)
 	if p.lane then
 		return Customers.checkout(self, w, p.lane, verb, arg, now)
 	end
-	if verb ~= "use" or w.till then
-		return false
-	end
-	if p.customer then
+	if p.customer and verb == "use" then
 		return Customers.talk(self, w, p.customer, now)
 	end
-	if id == "punch" then
-		if s.phase == "intro" then
-			self:open(now)
-		else
-			self:say(
-				uid,
-				"23:47  /  На месте: "
-					.. s.team
-					.. ". Под вашей строкой уже стоит «Рут  •  00:17».",
-				"paper"
-			)
+	if s.phase == "intro" then
+		if id ~= "punch" or verb ~= "use" then
+			return false
 		end
-	elseif id == "stock" then
-		w.carry = "box"
-		self:say(uid, "Коробка в руках. Выберите неполный отдел.", "box")
-	elseif p.dept then
-		w.carry = nil
-		s.stock[p.dept] = 3
-		s.work += 1
-		self:say(nil, p.label .. " · товар на месте.", "box")
-	elseif id == "stub" then
-		s.clues.stub = true
-		self:say(
-			nil,
-			"На обороте чека: «БИРЧ-ФОЛС  ·  00:17  ·  один взрослый». Автобус здесь больше не ходит.",
-			"paper"
-		)
-	else
-		return false
+		self:open(now)
+		return true
 	end
-	self:dirty()
-	return true
+	if Store.sites[id] then
+		local done, why = Mystery.physical(self, w, verb, id, arg, now)
+		if done or why then
+			return done, why
+		end
+		return Work.act(self, w, verb, id, arg, p, now)
+	end
+	return false
 end
 return Session

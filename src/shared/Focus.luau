@@ -3,6 +3,8 @@
 local Store = require(if script then script.Parent.Store else "./Store")
 local Paths = require(if script then script.Parent.Paths else "./Paths")
 local Visitors = require(if script then script.Parent.Visitors else "./Visitors")
+local Story = require(if script then script.Parent.Story else "./Story")
+local Assignments = require(if script then script.Parent.Assignments else "./Assignments")
 local Focus = {}
 
 function Focus.point(s, id, now)
@@ -47,7 +49,7 @@ function Focus.label(s, w, id, p)
 	if s.phase == "intro" then
 		return if id == "punch" then p.label else nil
 	end
-	if s.phase == "result" then
+	if s.phase == "result" or s.phase == "departure" then
 		return
 	end
 	if id == "punch" then
@@ -64,16 +66,30 @@ function Focus.label(s, w, id, p)
 		end
 		return
 	end
-	if id == "stub" and s.carbon and not s.clues.stub then
+	local e = s.incident
+	if
+		e
+		and not e.examined
+		and (Story.events[e.key].target == id or (id == "outer" and e.key == "open"))
+		and id ~= "cctv"
+	then
+		return "Осмотреть · " .. p.label
+	end
+	if id == "back" or id == "outer" then
+		return if s.back then "Закрыть приёмку" else "Открыть приёмку"
+	end
+	if id == "beacon" and not s.beacon and (s.trace or s.phase == "closing") then
+		return "Зажечь номер 17"
+	end
+	if id == "cctv" or (id == "breaker" and s.power) then
 		return p.label
 	end
-	if p.dept and w.carry == "box" and s.stock[p.dept] < 3 then
-		return "Выложить · " .. p.label
+	if id == "stub" then
+		return if s.carbon then p.label else nil
 	end
-	if id == "stock" and not w.carry then
+	if Story.documents[id] then
 		return p.label
 	end
-	return nil
+	return Assignments.label(s, w, id, p)
 end
-
 return Focus

@@ -26,6 +26,15 @@ function Customers.spawn(round, key, now)
 	round.serial += 1
 	local profile = Visitors[key]
 	local dept = if round.serial == 1 then 1 else d:choose(profile.shops)
+	-- If Ruth's usual shelf has sold out, she'll take the other way round.
+	if key == "ruth" and s.stock[dept] == 0 then
+		for _, i in profile.shops do
+			if s.stock[i] > 0 then
+				dept = i
+				break
+			end
+		end
+	end
 	local basket = {}
 	local goods = Store.departments[dept].goods
 	local start = d:draw(#goods)
@@ -48,6 +57,12 @@ function Customers.spawn(round, key, now)
 		total = 0,
 		tender = profile.pay,
 	}
+	round.visits = round.visits or {}
+	local visits = (round.visits[key] or 0) + 1
+	round.visits[key] = visits
+	if profile.returning and visits > 1 then
+		c.greeting = profile.returning
+	end
 	Paths.travel(c, "enter", Paths.enter(), now)
 	table.insert(s.customers, c)
 	round:dirty()
@@ -95,7 +110,7 @@ local function leave(round, c, now, paid)
 	end
 	if not paid then
 		s.lost += 1
-		round:say(nil, Visitors[c.key].name .. " ушёл без покупки.", "bell")
+		round:say(nil, Visitors[c.key].name .. " · покупка отменена.", "bell")
 	end
 	Paths.travel(c, "exit", Paths.leave(c.lane), now)
 end
@@ -144,7 +159,7 @@ local function step(round, c, now)
 			s.lost += 1
 			local x = Store.departments[c.dept].stop
 			Paths.travel(c, "exit", { x, -2, x, 9, 7, 9, 7, 39 }, now)
-			round:say(nil, profile.name .. " не нашёл товар.", "bell")
+			round:say(nil, profile.name .. " · полка опустела.", "bell")
 		end
 	elseif c.mode == "line" or c.mode == "queue" then
 		local slot = waiting(s, c.lane, c.order) + 1
@@ -197,6 +212,7 @@ function Customers.talk(round, w, c, now)
 			table.insert(c.items, "cells")
 		end
 		round.s.helped += 1
+		c.greeting = "Список в кармане. Да, я проверил. Трижды."
 		choose(round, c, now)
 		round:dirty()
 	end
@@ -231,8 +247,14 @@ function Customers.checkout(round, w, lane, verb, arg, now)
 		elseif verb == c.tender and c.scanned == #c.items then
 			Customers.release(round, w)
 			s.served += 1
-			s.receipts[lane] =
-				{ at = now, number = c.number, items = c.items, total = c.total, cashier = w.id, guest = c.key }
+			s.receipts[lane] = {
+				at = now,
+				number = c.number,
+				items = c.items,
+				total = c.total,
+				cashier = w.id,
+				guest = c.key,
+			}
 			Paths.stop(c, "thanks", now, 3, 0, 1)
 			round:say(w.id, visitor.reply, "tape", visitor.name)
 			round:onSale(c, now)

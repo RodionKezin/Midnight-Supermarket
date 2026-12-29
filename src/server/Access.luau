@@ -1,7 +1,25 @@
 -- One bounded input channel. IDs identify world objects, never coordinates,
 -- a user, prices, time, or a desired outcome.
 local Access = {}
-local verbs = { sync = true, join = true, use = true, cancel = true, scan = true, card = true, cash = true }
+local verbs = {
+	sync = true,
+	join = true,
+	use = true,
+	cancel = true,
+	scan = true,
+	card = true,
+	cash = true,
+	drop = true,
+	take = true,
+	adjust = true,
+	manifest = true,
+	ping = true,
+	evidence = true,
+	vote = true,
+	record = true,
+	watch = true,
+	switch = true,
+}
 function Access.accept(bucket, now, verb, key, arg, epoch)
 	if typeof(verb) ~= "string" or not verbs[verb] then
 		return false
