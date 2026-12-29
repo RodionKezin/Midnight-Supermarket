@@ -123,7 +123,7 @@ local function joint(y, z, a, b, c)
 	return CF(0, y, z) * A(a, b or 0, c or 0) * CF(0, -y, -z)
 end
 
-function Figure:pose(x, z, dx, dz, walk, t, mode, speed, dt)
+function Figure:pose(x, z, dx, dz, walk, t, mode, speed, dt, baseY)
 	local v = self.profile
 	local h = v.height
 	local yaw = math.atan2(-dx, -dz)
@@ -135,7 +135,7 @@ function Figure:pose(x, z, dx, dz, walk, t, mode, speed, dt)
 	local cycle = t * math.pi * speed / v.stride
 	local swing = if walk then math.sin(cycle) * 0.4 else 0
 	local bob = if walk then math.abs(swing) * 0.23 else math.sin(t * 2) * 0.012
-	local root = CF(x, 0.04 + bob, z) * A(0, yaw, 0)
+	local root = CF(x, 0.04 + bob + (baseY or 0), z) * A(0, yaw, 0)
 	local reach = if mode == "choose" or mode == "unload" then 0.5 - 0.5 * math.cos(t * 4) else 0
 	local looking = if mode == "queue" or mode == "till" then math.sin(t * 1.37) * 0.31 else 0
 	local chest = root * joint(h * 2.12, 0, -v.lean - 0.16 * reach, -swing * 0.25, 0.04 * swing)
@@ -149,13 +149,20 @@ function Figure:pose(x, z, dx, dz, walk, t, mode, speed, dt)
 		frames["Leg" .. side] = leg
 		frames["Shin" .. side] = leg
 			* joint(h * 1.22, 0, -math.max(0, -math.cos(cycle) * side) * (if walk then 0.46 else 0))
-		local lifting = if side < 0 then reach else 0.08
+		local lifting = if mode == "pay" and side == 1 then 1.25 elseif side < 0 then reach else 0.08
 		local arm = chest * joint(h * 3.75, 0, -step * 0.59 + lifting * 0.96)
 		frames["Arm" .. side] = arm
 		frames["Wrist" .. side] = arm * joint(h * 2.8, 0, 0.14 + lifting * 0.58)
 	end
 	frames.Basket = frames.Wrist1 * joint(h * 1.82, 0, swing * 0.49 - 0.2)
-	if mode == "enter" or mode == "exit" or v.outfit == "coat" then
+	if
+		mode == "enter"
+		or mode == "exit"
+		or mode == "till"
+		or mode == "pay"
+		or mode == "thanks"
+		or v.outfit == "coat"
+	then
 		frames.Basket = CF(0, -50, 0)
 	end
 	for i, cf in self.bind do

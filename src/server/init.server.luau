@@ -166,16 +166,11 @@ local function join(p, now)
 		publish()
 	else
 		send(p)
-		remote:FireClient(
-			p,
-			"line",
-			epoch,
-			{
-				text = if round.s.phase == "departure"
-					then "Последний рейс. Смена вот-вот закончится."
-					else "Все четыре места заняты.",
-			}
-		)
+		remote:FireClient(p, "line", epoch, {
+			text = if round.s.phase == "departure"
+				then "Последний рейс. Смена вот-вот закончится."
+				else "Все четыре места заняты.",
+		})
 	end
 end
 

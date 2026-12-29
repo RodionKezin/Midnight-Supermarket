@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 local Input = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
+local Finale = require(script.Parent.Finale)
 local Store = require(game.ReplicatedStorage.Shared.Store)
 local player = Players.LocalPlayer
 local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
@@ -101,8 +102,9 @@ function Camera:step(dt)
 			else CFrame.lookAt(V(x - 2.85, 8.6, 19.65), V(x + 1.05, 3.67, 15.25))
 		cam.FieldOfView = if portrait then 86 else 58
 	elseif app.mode == "departure" then
-		cam.CFrame = CFrame.lookAt(V(4, 4.91, 36), V(17, 4.8, 47))
-		cam.FieldOfView = if portrait then 80 else 54
+		local pose, fov = Finale.shot(app.state, workspace:GetServerTimeNow(), app.options.motion, portrait)
+		cam.CFrame = pose
+		cam.FieldOfView = fov
 	elseif root and hum and not root.Anchored then
 		if mouse then
 			local d = Input:GetMouseDelta()

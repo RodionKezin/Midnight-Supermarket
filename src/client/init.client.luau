@@ -32,6 +32,7 @@ local A = require(Shared.Assignments)
 local Camera = require(script:WaitForChild("Camera"))
 local Print = require(script:WaitForChild("Print"))
 local Interface = require(script:WaitForChild("Interface"))
+local Environment = require(script:WaitForChild("Environment"))
 local Scene = require(script:WaitForChild("Scene"))
 local map = workspace:WaitForChild("BirchFalls")
 while #map:GetDescendants() < (map:GetAttribute("Stations") or math.huge) do
@@ -61,6 +62,7 @@ local app = {
 app.ui = Print.new(app, gui)
 local camera = Camera.new(app)
 local scene = Scene.new(app, map)
+local environment = Environment.new(app, map, scene.fx)
 local sight = RaycastParams.new()
 sight.FilterType = Enum.RaycastFilterType.Include
 sight.FilterDescendantsInstances = { map }
@@ -434,6 +436,7 @@ Run:BindToRenderStep("Night17.Camera", Enum.RenderPriority.Camera.Value + 1, fun
 	local now = workspace:GetServerTimeNow()
 	camera:step(dt)
 	scene:step(now, dt)
+	environment:step(now, dt)
 	if now < nextUpdate then
 		return
 	end

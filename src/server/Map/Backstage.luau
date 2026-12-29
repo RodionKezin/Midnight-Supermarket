@@ -78,10 +78,12 @@ local function office(root)
 	b:oval("Shade", 2.89, 5.45, 0.24, 2.37, 0.91, 1.59, "moss")
 	local light = b:oval("Underside", 2.89, 5.21, 0.24, 2.16, 0.53, 1.32, "E4B876", M.Neon)
 	Build.light(light, "FFC37E", 9, 1.1, "warm", true)
-	b:box("Rolodex", -2.45, 3.89, 0, 1.83, 1.37, 1.35, "iron")
-	for n = 1, 4 do
-		b:box("Card", -2.45, 4.38, n * 0.31 - 0.6, 1.65, 0.74, 0.12, "tile", nil, false, A(0.19, 0, 0))
-	end
+	local fax = b:section("Dispatch fax", -2.62, 3.18, 0.39)
+	fax:box("Base", 0, 0.41, 0, 2.42, 0.81, 2.21, "tile")
+	fax:box("Hood", 0, 1.03, -0.31, 2.42, 0.53, 1.28, "iron")
+	fax:box("Outlet", 0, 0.81, 0.67, 1.66, 0.05, 0.14, "coal")
+	fax:sign("FAX   /   02", 0, 0.46, 1.12, 1.6, 0.38, "ink", "led", Enum.Font.Code, true).Name = "FaxDisplay"
+	fax:box("Ready", 0.93, 0.46, 1.13, 0.14, 0.17, 0.06, "led", M.Neon)
 	local wall = root:section("Photos", 26.42, 0, -29, -90)
 	wall:box("Pinboard", 0, 5, 0, 6.31, 4.97, 0.22, "8A6E48", M.Wood)
 	wall:sign("FLOOR PLAN\n\n A  •  B  •  C", -1.84, 5, 0.19, 1.93, 3.3, "paper", "ink", Enum.Font.Code)
@@ -219,8 +221,6 @@ return function(root)
 	end
 	local guide = b:section("Wayfinding", 10, 6.17, 3.13, 180)
 	guide:sign("SALES FLOOR    >", 0, 0, 0, 6.6, 1.26, "moss", "paper")
-	local out = b:section("Exit", 0, 8.12, 2.97, 180)
-	out:sign("SALES FLOOR", 0, 0, 0, 6.37, 1.05, "wine", "cream")
 	for z = -1, 1 do
 		b:box("Utility run", 0, 10.98, z * 0.29 + 2.21, 75, 0.12, 0.13, "metal", M.Metal)
 	end

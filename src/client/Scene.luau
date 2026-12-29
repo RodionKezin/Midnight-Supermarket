@@ -3,6 +3,9 @@ local Store = require(Shared.Store)
 local Paths = require(Shared.Paths)
 local Build = require(Shared.Build)
 local Package = require(Shared.Packaging)
+local Loads = require(script.Parent.Loads)
+local Finale = require(script.Parent.Finale)
+local Props = require(script.Parent.Props)
 local Figure = require(script.Parent.Figure)
 local Tween = game:GetService("TweenService")
 local CF = CFrame.new
@@ -10,23 +13,44 @@ local V = Vector3.new
 local Scene = {}
 Scene.__index = Scene
 
--- Local belt units are not replicated physics objects.
-local function put(unit, goal, duration, delay)
-	for part, offset in unit.offsets do
-		Tween:Create(
-			part,
-			TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, delay or 0),
-			{ CFrame = goal * offset }
-		):Play()
+-- An item follows one path, including a stop over the reader. Two
+-- simultaneous TweenService goals for CFrame would cancel one another.
+local function put(unit, goal, duration, delay, via)
+	unit.start = unit.current
+	unit.target, unit.duration, unit.via = goal, duration, via
+	unit.t = -(delay or 0)
+end
+local function advance(unit, dt)
+	if not unit.target then
+		return
+	end
+	unit.t += dt
+	if unit.t < 0 then
+		return
+	end
+	local f = math.min(1, unit.t / unit.duration)
+	if unit.via then
+		if f < 0.32 then
+			unit.current = unit.start:Lerp(unit.via, f / 0.32)
+		else
+			unit.current = unit.via:Lerp(unit.target, 1 - ((1 - f) / 0.68) ^ 2)
+		end
+	else
+		unit.current = unit.start:Lerp(unit.target, 1 - (1 - f) ^ 2)
+	end
+	if f == 1 then
+		unit.target = nil
+	end
+	for p, offset in unit.offsets do
+		p.CFrame = unit.current * offset
 	end
 end
-
 function Scene.new(app, map)
 	local fx = Instance.new("Folder")
 	fx.Name = "LocalSet"
 	fx.Parent = workspace
 	local self = setmetatable(
-		{ app = app, fx = fx, actors = {}, stock = {}, stations = {}, lastTime = "", frames = 0 },
+		{ app = app, map = map, fx = fx, actors = {}, stock = {}, stations = {}, frames = 0 },
 		Scene
 	)
 	for _, p in map:GetDescendants() do
@@ -41,7 +65,8 @@ function Scene.new(app, map)
 			table.insert(self.stock, { tier = stock % 10, dept = math.floor(stock / 10), parts = parts })
 		end
 	end
-	self.clock = map:FindFirstChild("PunchTime", true).Print.Lettering
+	self.props = Props.new(map)
+	self.loads = Loads.new(fx)
 	for i = 1, 2 do
 		local paper = map:FindFirstChild("Paper" .. i, true)
 		self.stations[i] = {
@@ -71,11 +96,11 @@ function Scene:checkout(i, c, s)
 		if c then
 			for j, key in c.items do
 				local model = Package(Build.new(self.fx), key, 0, 0, 0, 8 * (j % 3 - 1), true)
-				local unit = { model = model, offsets = {} }
+				local unit = { model = model, offsets = {}, current = CF(x - 0.88, 3.8, 13.36) }
 				for _, p in model:GetDescendants() do
 					if p:IsA("BasePart") then
 						unit.offsets[p] = p.CFrame
-						p.CFrame = CF(x - 2, 4, 13.8) * p.CFrame
+						p.CFrame = unit.current * p.CFrame
 					end
 				end
 				counter.items[j] = unit
@@ -96,13 +121,12 @@ function Scene:checkout(i, c, s)
 				if delta > 0 then
 					put(unit, CF(x - 0.87 - (delta - 1) * 1.1, 3.22, 15.9), 0.24)
 				elseif j > counter.scanned then
-					put(unit, CF(x + 0.35, 3.25, 15.6), 0.11)
-					put(
-						unit,
-						CF(x + 1.6 + ((j - 1) % 3) * 1.14, 3.22, 15.45 + math.floor((j - 1) / 3) * 1.13),
-						0.28,
-						0.12
-					)
+					local goal =
+						CF(x + 1.56 + ((j - 1) % 3) * 1.14, 3.22, 15.32 + math.floor((j - 1) / 3) * 1.06)
+					if j == 4 then
+						goal = CF(x + 4.32, 3.22, 15.33) * CFrame.Angles(0, math.pi / 2, 0)
+					end
+					put(unit, goal, 0.4, 0, CF(x + 0.35, 3.25, 15.55))
 				end
 			end
 			counter.scanned = c.scanned
@@ -111,14 +135,40 @@ function Scene:checkout(i, c, s)
 		counter.lamp.Color = Build.color("wine")
 		counter.display.Text = "READY   0" .. i
 	end
+	local tender = c and c.mode == "till" and c.scanned == #c.items
+	if counter.token and not tender then
+		counter.token:Destroy()
+		counter.token = nil
+	end
+	if tender and not counter.token then
+		local card = c.tender == "card"
+		local token = Build.new(self.fx):box(
+			"Tender",
+			x - 0.6,
+			3.12,
+			13.37,
+			if card then 0.81 else 1.26,
+			0.046,
+			0.59,
+			if card then "sky" else "79956F"
+		)
+		Build.text(token, if card then "CARD" else "$", "paper", Enum.Font.GothamBold, Enum.NormalId.Top)
+		counter.token = token
+		Tween:Create(
+			token,
+			TweenInfo.new(0.29, Enum.EasingStyle.Quad),
+			{ CFrame = CF(x - 1, 3.72, 14.39) * CFrame.Angles(0.18, 0.28, 0.03) }
+		):Play()
+	end
 	local receipt = s and s.receipts[i]
-	local printed = (receipt and receipt.at) or (i == 1 and s and s.carbon)
+	local printed = receipt and receipt.at
 	if printed ~= counter.printed then
 		counter.printed = printed
 		local p = counter.paper
 		p.Transparency = if printed then 0 else 1
 		p.Print.Enabled = printed and true or false
 		if printed then
+			p.Print.Lettering.Text = Store.money(receipt.total) .. "\n ||||| | ||"
 			p.CFrame = counter.cf - V(0, 0.71, 0)
 			Tween:Create(p, TweenInfo.new(0.52, Enum.EasingStyle.Linear), { CFrame = counter.cf }):Play()
 		end
@@ -126,6 +176,30 @@ function Scene:checkout(i, c, s)
 end
 
 function Scene:sync(s)
+	if self.final and (not s or s.phase ~= "departure") then
+		self.final:destroy()
+		self.final = nil
+	end
+	if s and s.phase == "departure" and not self.final then
+		self.final = Finale.new(self.fx, self.map, s)
+	end
+	if s and s.phase == "result" then
+		s = nil
+	end
+	self.props:sync(s)
+	self.loads:sync(s, self.app.me)
+	-- Only this operator sees what was on the old tape.
+	local w = self.app.me
+	if s and s.trace and w and w.feed == 4 and not s.power then
+		if not self.echo then
+			self.echo = Figure.new("ruth", self.fx)
+			local b = Build.new(self.echo.model, CF(-2, 3.09, -47) * CFrame.Angles(0, 1.33, 0))
+			self.sign = b:sign("LIGHT   17", 0, 0, 0.8, 2.51, 1.08, "paper", "ink", Enum.Font.Code, true)
+		end
+	elseif self.echo then
+		self.echo.model:Destroy()
+		self.echo = nil
+	end
 	local seen, lanes = {}, {}
 	if s and s.phase ~= "result" then
 		for _, c in s.customers do
@@ -162,21 +236,32 @@ function Scene:sync(s)
 end
 
 function Scene:step(now, dt)
+	self.loads:step(dt, self.app)
 	self.frames += dt
 	if self.frames < (if self.app.options.low then 1 / 20 else 1 / 45) then
 		return
 	end
+	for _, lane in self.stations do
+		for _, unit in lane.items do
+			advance(unit, self.frames)
+		end
+	end
 	for _, actor in self.actors do
 		local c = actor.customer
 		local x, z, dx, dz, walk = Paths.sample(c, now)
-		actor:pose(x, z, dx, dz, walk, now - c.since, c.mode, c.speed, self.frames)
+		local paying = c.mode == "till" and c.scanned == #c.items
+		local mode = if paying then "pay" else c.mode
+		actor:pose(x, z, dx, dz, walk, now - c.since, mode, c.speed, self.frames, if z > 32 then -0.23 else 0)
 	end
+	local duration = self.frames
 	self.frames = 0
+	if self.echo then
+		self.echo:pose(-2, -47, 1, 0.25, false, now, "enter", 1, duration, -0.22)
+	end
 	local s = self.app.state
-	local time = if s then Store.time(s, now) else "23:47"
-	if time ~= self.lastTime then
-		self.clock.Text = time
-		self.lastTime = time
+	self.props:step(now, if s and s.phase == "result" then nil else s)
+	if self.final then
+		self.final:step(now, duration)
 	end
 end
 return Scene

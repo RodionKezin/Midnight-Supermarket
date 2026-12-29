@@ -102,6 +102,7 @@ local function dock(b)
 end
 
 local function horizon(b)
+	b:box("Cut bank", 0, -1.59, 8, 348, 1.16, 321, "202A30", M.Grass)
 	-- Sparse, fixed skyline. No gameplay random draws at construction time.
 	for i = -4, 4 do
 		local h = ({ 23, 13, 29, 34, 21, 42, 18, 16, 28 })[i + 5]
