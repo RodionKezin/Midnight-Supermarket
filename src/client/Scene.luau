@@ -1,195 +1,182 @@
 local Shared = game.ReplicatedStorage.Shared
-local Route = require(Shared.Route)
-local Kit = require(Shared:WaitForChild("Kit"))
-local Figure = require(script.Parent:WaitForChild("Figure"))
-local map = workspace:WaitForChild("Midnight")
+local Store = require(Shared.Store)
+local Paths = require(Shared.Paths)
+local Build = require(Shared.Build)
+local Package = require(Shared.Packaging)
+local Figure = require(script.Parent.Figure)
+local Tween = game:GetService("TweenService")
+local CF = CFrame.new
+local V = Vector3.new
 local Scene = {}
-local lamps, goods, prompts = {}, {}, {}
-local actors = {}
-local dummy = Figure.new(0)
-local guest, bubble, state
-local slips = {}
-local currentEvent
-local markers = {}
-local function marker(q, kind, i)
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Objective"
-	gui.Size = UDim2.fromOffset(106, 24)
-	gui.StudsOffset = Vector3.new(0, 3.1, 0)
-	gui.MaxDistance = if kind == "job" then 95 else 50
-	gui.AlwaysOnTop = true
-	gui.Enabled = false
-	local l = Instance.new("TextLabel")
-	l.Size = UDim2.fromScale(1, 1)
-	l.BackgroundColor3 = Color3.fromHex("102433")
-	l.TextColor3 = Color3.fromHex(if kind == "cash" then "FFBF65" else "60F6C6")
-	l.TextSize = 13
-	l.Font = Enum.Font.GothamBold
-	l.Text = if kind == "cash"
-		then "КАССА 0" .. i
-		elseif kind == "job" then "ПОРУЧЕНИЕ"
-		else "КОРОБКИ"
-	l.Parent = gui
-	Instance.new("UICorner", l)
-	gui.Parent = q.Parent
-	markers[q] = gui
-end
-local V, CF = Vector3.new, CFrame.new
+Scene.__index = Scene
 
-local function register(p)
-	if p.Name == "Goods" then
-		table.insert(
-			goods,
-			{ p = p, base = p.CFrame, index = p:GetAttribute("Shelf"), batch = p:GetAttribute("Batch") }
-		)
-	elseif p.Name == "Strip" then
-		table.insert(lamps, p)
-	elseif p:IsA("ProximityPrompt") then
-		p.Enabled = false
-		table.insert(prompts, p)
-		local kind = p:GetAttribute("Kind")
-		if kind ~= "stock" then
-			marker(p, kind, p:GetAttribute("Index"))
+-- Local belt units are not replicated physics objects.
+local function put(unit, goal, duration, delay)
+	for part, offset in unit.offsets do
+		Tween:Create(
+			part,
+			TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, delay or 0),
+			{ CFrame = goal * offset }
+		):Play()
+	end
+end
+
+function Scene.new(app, map)
+	local fx = Instance.new("Folder")
+	fx.Name = "LocalSet"
+	fx.Parent = workspace
+	local self = setmetatable(
+		{ app = app, fx = fx, actors = {}, stock = {}, stations = {}, lastTime = "", frames = 0 },
+		Scene
+	)
+	for _, p in map:GetDescendants() do
+		local stock = p:GetAttribute("Stock")
+		if stock then
+			local parts = {}
+			for _, part in p:GetDescendants() do
+				if part:IsA("BasePart") then
+					table.insert(parts, part)
+				end
+			end
+			table.insert(self.stock, { tier = stock % 10, dept = math.floor(stock / 10), parts = parts })
+		end
+	end
+	self.clock = map:FindFirstChild("PunchTime", true).Print.Lettering
+	for i = 1, 2 do
+		local paper = map:FindFirstChild("Paper" .. i, true)
+		self.stations[i] = {
+			paper = paper,
+			cf = paper.CFrame,
+			display = map:FindFirstChild("Display" .. i, true).Print.Lettering,
+			lamp = map:FindFirstChild("Lamp" .. i, true),
+			items = {},
+		}
+		paper.Transparency = 1
+		paper.Print.Enabled = false
+	end
+	return self
+end
+
+function Scene:checkout(i, c, s)
+	local counter = self.stations[i]
+	local x = Store.counters[i]
+	local id = c and c.id
+	if id ~= counter.id then
+		for _, unit in counter.items do
+			unit.model:Destroy()
+		end
+		table.clear(counter.items)
+		counter.id = id
+		counter.scanned = 0
+		if c then
+			for j, key in c.items do
+				local model = Package(Build.new(self.fx), key, 0, 0, 0, 8 * (j % 3 - 1), true)
+				local unit = { model = model, offsets = {} }
+				for _, p in model:GetDescendants() do
+					if p:IsA("BasePart") then
+						unit.offsets[p] = p.CFrame
+						p.CFrame = CF(x - 2, 4, 13.8) * p.CFrame
+					end
+				end
+				counter.items[j] = unit
+				put(unit, CF(x - 0.87 - (j - 1) * 1.1, 3.22, 15.9), 0.42, (j - 1) * 0.17)
+			end
+		end
+	end
+	if c then
+		local amount = Store.money(c.total)
+		counter.display.Text = if c.mode == "thanks"
+			then "PAID\n" .. amount
+			elseif c.scanned == 0 then "OPEN   0" .. i
+			else "SUB TOTAL\n" .. amount
+		counter.lamp.Color = Build.color(if c.owner then "moss" else "mustard")
+		if counter.scanned ~= c.scanned then
+			for j, unit in counter.items do
+				local delta = j - c.scanned
+				if delta > 0 then
+					put(unit, CF(x - 0.87 - (delta - 1) * 1.1, 3.22, 15.9), 0.24)
+				elseif j > counter.scanned then
+					put(unit, CF(x + 0.35, 3.25, 15.6), 0.11)
+					put(
+						unit,
+						CF(x + 1.6 + ((j - 1) % 3) * 1.14, 3.22, 15.45 + math.floor((j - 1) / 3) * 1.13),
+						0.28,
+						0.12
+					)
+				end
+			end
+			counter.scanned = c.scanned
+		end
+	else
+		counter.lamp.Color = Build.color("wine")
+		counter.display.Text = "READY   0" .. i
+	end
+	local receipt = s and s.receipts[i]
+	local printed = (receipt and receipt.at) or (i == 1 and s and s.carbon)
+	if printed ~= counter.printed then
+		counter.printed = printed
+		local p = counter.paper
+		p.Transparency = if printed then 0 else 1
+		p.Print.Enabled = printed and true or false
+		if printed then
+			p.CFrame = counter.cf - V(0, 0.71, 0)
+			Tween:Create(p, TweenInfo.new(0.52, Enum.EasingStyle.Linear), { CFrame = counter.cf }):Play()
 		end
 	end
 end
-map.DescendantAdded:Connect(register)
-for _, p in map:GetDescendants() do
-	register(p)
-end
 
-local function changeEvent(id)
-	if guest then
-		guest.model:Destroy()
-	end
-	guest, bubble = nil, nil
-	for _, p in slips do
-		p:Destroy()
-	end
-	table.clear(slips)
-	if id == 1 or id == 2 or id == 8 then
-		guest = Figure.new(3)
-		if id == 8 then
-			bubble = guest:speech()
-		end
-	elseif id == 5 then
-		for i = 1, 8 do
-			local p = Kit.part(workspace, "Receipt", V(1, 0.06, 2.3), CF(), "FFFFEC")
-			p.CanQuery = false
-			Kit.sign(p, "TOTAL\n00.00", Enum.NormalId.Top, "282C36")
-			table.insert(slips, p)
+function Scene:sync(s)
+	local seen, lanes = {}, {}
+	if s and s.phase ~= "result" then
+		for _, c in s.customers do
+			local actor = self.actors[c.id]
+			if not actor then
+				actor = Figure.new(c.key, self.fx)
+				self.actors[c.id] = actor
+			end
+			actor.customer = c
+			seen[c.id] = true
+			if c.mode == "till" or c.mode == "unload" or c.mode == "thanks" then
+				lanes[c.lane] = c
+			end
 		end
 	end
-	currentEvent = id
-end
-
-function Scene.sync(s, box)
-	state = s
-	local event = s and s.event
-	local resetGoods = currentEvent == 3 and event ~= 3
-	if currentEvent ~= event then
-		changeEvent(event)
+	for id, actor in self.actors do
+		if not seen[id] then
+			actor.model:Destroy()
+			self.actors[id] = nil
+		end
 	end
 	for i = 1, 2 do
-		local c = s and s.customers[i]
-		local actor = actors[i]
-		if actor and (not c or actor.start ~= c.start) then
-			actor.model:Destroy()
-			actors[i] = nil
-		end
-		if c and not actors[i] then
-			actors[i] = Figure.new(c.style)
-			actors[i].start = c.start
-		end
+		self:checkout(i, lanes[i], s)
 	end
-	for _, g in goods do
-		g.p.LocalTransparencyModifier = if s and event ~= 3 and s.stock[g.index] < g.batch then 1 else 0
-		if resetGoods then
-			g.p.CFrame = g.base
-		end
-	end
-	for _, q in prompts do
-		local kind, i = q:GetAttribute("Kind"), q:GetAttribute("Index")
-		local enabled = false
-		if s then
-			if kind == "cash" then
-				local c = s.customers[i]
-				enabled = c and not c.left and workspace:GetServerTimeNow() >= c.start + Route.ready
-			elseif kind == "stock" then
-				enabled = s.stock[i] < 2
-			elseif kind == "box" then
-				enabled = not box
-			elseif kind == "job" then
-				enabled = s.job == i
+	for _, group in self.stock do
+		local empty = s and s.stock[group.dept] < group.tier
+		if empty ~= group.empty then
+			group.empty = empty
+			for _, part in group.parts do
+				part.LocalTransparencyModifier = if empty then 1 else 0
 			end
-		end
-		q.Enabled = enabled == true
-		if markers[q] then
-			markers[q].Enabled = q.Enabled and (kind ~= "box" or table.find(s.stock, 0) ~= nil)
 		end
 	end
 end
 
-local lastLight, lastGoods, lastDummy
-local function ambiance(t, id, reduced)
-	local dim = if id == 4
-		then (if reduced
-			then 1 - 0.58 * math.min(1, t / 2, math.max(0, (26 - t) / 2))
-			else 0.5 + 0.42 * math.sin(t * 5))
-		else 1
-	local level = math.floor(dim * 12)
-	if level ~= lastLight then
-		lastLight = level
-		for _, p in lamps do
-			p.Color = Color3.fromRGB(221 * dim, 252 * dim, 245 * dim)
-			local l = p:FindFirstChildOfClass("PointLight")
-			if l then
-				l.Brightness = 1.65 * dim
-			end
-		end
+function Scene:step(now, dt)
+	self.frames += dt
+	if self.frames < (if self.app.options.low then 1 / 20 else 1 / 45) then
+		return
 	end
-	local position = if id == 6 then math.floor(t / 3) % 4 + 1 else 0
-	if lastDummy ~= position then
-		lastDummy = position
-		local x = ({ 34, 7, -7, -33, 4 })[position + 1]
-		dummy:pose(x, if position == 0 then 22 else 12, -x, 12, false, 0)
+	for _, actor in self.actors do
+		local c = actor.customer
+		local x, z, dx, dz, walk = Paths.sample(c, now)
+		actor:pose(x, z, dx, dz, walk, now - c.since, c.mode, c.speed, self.frames)
 	end
-	if id == 3 and lastGoods ~= math.floor(t * 8) then
-		lastGoods = math.floor(t * 8)
-		for _, g in goods do
-			local sign = if g.batch == 1 then -1 else 1
-			g.p.CFrame = g.base + V(0, 1.8 + math.sin(t * 2 + g.index), sign * math.cos(t) * 3)
-		end
-	end
-end
-function Scene.step(now, reduced)
-	local t = if currentEvent then now - state.eventAt else now
-	ambiance(t, currentEvent, reduced)
-	for i, actor in actors do
-		local x, z, dx, dz, walk = Route.sample(state.customers[i], now)
-		actor:pose(x, z, dx, dz, walk, now)
-	end
-	if guest then
-		local phase = t % 12
-		local dir = if phase < 6 then 1 else -1
-		local vanish = currentEvent == 2 and t % 6 > 3
-		guest:pose(
-			24 - math.abs(phase - 6) * 8,
-			11,
-			if currentEvent == 1 then -dir else dir,
-			0,
-			true,
-			t,
-			vanish
-		)
-		if bubble then
-			bubble.Enabled = t % 2.4 < 1.8
-		end
-	end
-	for i, p in slips do
-		local u = (t * 0.35 + i / 8) % 1
-		p.CFrame = CF(-13, 4.3 + math.sin(u * math.pi) * 5 - u * 3, 23 + u * 5)
-			* CFrame.Angles(u * 5, 0, u * 2)
+	self.frames = 0
+	local s = self.app.state
+	local time = if s then Store.time(s, now) else "23:47"
+	if time ~= self.lastTime then
+		self.clock.Text = time
+		self.lastTime = time
 	end
 end
 return Scene

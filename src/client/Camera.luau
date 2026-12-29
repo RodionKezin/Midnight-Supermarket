@@ -1,0 +1,117 @@
+local Players = game:GetService("Players")
+local Input = game:GetService("UserInputService")
+local Store = require(game.ReplicatedStorage.Shared.Store)
+local player = Players.LocalPlayer
+local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
+local Camera = {}
+Camera.__index = Camera
+local function hide(o)
+	if o:IsA("BasePart") then
+		o.LocalTransparencyModifier = 1
+	end
+end
+
+function Camera.new(app)
+	local self = setmetatable(
+		{ app = app, yaw = 0, pitch = 0, bob = 0, sway = 0, pad = Vector2.zero, origin = os.clock() },
+		Camera
+	)
+	local function character(char)
+		if self.parts then
+			self.parts:Disconnect()
+		end
+		self.parts = char.DescendantAdded:Connect(hide)
+		for _, p in char:GetDescendants() do
+			hide(p)
+		end
+		self.yaw, self.pitch = 0, 0
+	end
+	player.CharacterAdded:Connect(character)
+	if player.Character then
+		character(player.Character)
+	end
+	Input.TouchStarted:Connect(function(k, used)
+		if
+			not used
+			and k.Position.X > workspace.CurrentCamera.ViewportSize.X * 0.38
+			and not self.touch
+			and app.mode == "play"
+		then
+			self.touch = k
+		end
+	end)
+	Input.TouchMoved:Connect(function(k)
+		if self.touch == k then
+			self:turn(k.Delta.X, k.Delta.Y, 0.0051)
+		end
+	end)
+	Input.TouchEnded:Connect(function(k)
+		if self.touch == k then
+			self.touch = nil
+		end
+	end)
+	Input.InputChanged:Connect(function(k)
+		if k.KeyCode == Enum.KeyCode.Thumbstick2 then
+			local a = Vector2.new(k.Position.X, -k.Position.Y)
+			self.pad = if a.Magnitude > 0.14 then a else Vector2.zero
+		end
+	end)
+	Input.GamepadDisconnected:Connect(function()
+		self.pad = Vector2.zero
+	end)
+	return self
+end
+
+function Camera:turn(x, y, scale)
+	local n = scale * self.app.options.sensitivity
+	self.yaw -= x * n
+	self.pitch = math.clamp(self.pitch - y * n, -1.35, 1.35)
+end
+
+function Camera:step(dt)
+	local app = self.app
+	local cam = workspace.CurrentCamera
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local mouse = app.mode == "play"
+	local lock = mouse and Input.MouseEnabled
+	Input.MouseBehavior = if lock then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
+	Input.MouseIconEnabled = not lock
+	if not mouse then
+		player:Move(Vector3.zero)
+		self.touch = nil
+	end
+	cam.CameraType = Enum.CameraType.Scriptable
+	local elapsed = os.clock() - self.origin
+	if not app.state or app.state.phase == "result" then
+		local drift = if app.options.motion then math.sin(elapsed * 0.075) * 4 else 0
+		cam.CFrame = CFrame.lookAt(V(-22 + drift, 5.05, 65), V(-6, 7.35, 28))
+		cam.FieldOfView = if cam.ViewportSize.X < cam.ViewportSize.Y then 79 else 54
+	elseif app.mode == "cash" then
+		local x = Store.counters[app.lane]
+		cam.CFrame = CFrame.lookAt(V(x - 0.48, 6.15, 20.85), V(x + 1.35, 3.77, 15.65))
+		cam.FieldOfView = 65
+	elseif root and hum and not root.Anchored then
+		if mouse then
+			local d = Input:GetMouseDelta()
+			self:turn(d.X, d.Y, 0.0029)
+			self:turn(self.pad.X, self.pad.Y, dt * 2.9)
+			hum.AutoRotate = false
+			if not hum.Sit then
+				root.CFrame = CF(root.Position) * A(0, self.yaw, 0)
+			end
+		end
+		self.bob += dt * 9
+		local walking = if mouse and hum.FloorMaterial ~= Enum.Material.Air
+			then hum.MoveDirection.Magnitude
+			else 0
+		self.sway += (walking - self.sway) * math.min(1, dt * 9)
+		local k = if app.options.motion then self.sway else 0
+		local base = root.Position + V(0, 1.57 + math.sin(self.bob * 2) * 0.033 * k, 0)
+		cam.CFrame = CF(base) * A(0, self.yaw, 0) * A(self.pitch, 0, math.sin(self.bob) * 0.009 * k)
+		cam.FieldOfView = app.options.fov
+	end
+	cam.Focus = cam.CFrame * CF(0, 0, -10)
+end
+return Camera
