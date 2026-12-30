@@ -43,6 +43,10 @@ function Racing.install(app, frame)
 				return
 			end
 			entries[i] = Racing.entry(u)
+			if spec.mode == "Tutorial" or spec.mode == "Lab" then
+				entries[i].formLimit = 4
+				entries[i].trust = 100
+			end
 		end
 		if spec.mode ~= "Ranked" then
 			for i = 1, math.min(Rules.MaxDrivers - #users, spec.bots or 0) do
@@ -94,8 +98,16 @@ function Racing.install(app, frame)
 			return
 		end
 		local ok, reason = Race.action(room.world, room.world.cars[u.index], kind)
+		if ok and kind == "Evolve" then
+			Analytics.hit("evolve", u.p.beast)
+		end
 		if not ok and reason then
 			app.note(u, reason)
+		end
+	end
+	function handlers.Tutorial(u)
+		if u.state == "Story" or u.state == "Online" then
+			app.start({ u }, { mode = "Tutorial", course = "Crown", bots = 1, level = 0.62, laps = 2 })
 		end
 	end
 	function handlers.Race(u, mode, course)

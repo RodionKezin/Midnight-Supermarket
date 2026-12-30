@@ -3,6 +3,8 @@ local Checkpoints = require(script.Parent.Checkpoints)
 local Pilots = require(script.Parent.Pilots)
 local Vehicle = require(script.Parent.Vehicle)
 local Rules = require(script.Parent.Parent.Config.Rules)
+local Evolution = require(script.Parent.Evolution)
+local Abilities = require(script.Parent.Abilities)
 local Race = {}
 function Race.create(spec)
 	local track = Track.get(spec.course)
@@ -44,6 +46,12 @@ end
 function Race.action(world, c, kind)
 	if world.now < 0 or world.done or c.out or c.finish or c.fall > 0 then
 		return false
+	end
+	if kind == "Evolve" then
+		return Evolution.evolve(world, c)
+	end
+	if kind == "Power" then
+		return Abilities.cast(world, c)
 	end
 	return Vehicle.action(c, kind)
 end
@@ -102,6 +110,17 @@ function Race.step(world, dt)
 		if c.entry.bot then
 			if world.tick % 3 == c.index % 3 or prev < 0 then
 				Pilots.control(world.track, c, world, time)
+				if c.primed and c.entry.level > 0.84 and c.threat.untilTime - time < 0.65 then
+					Abilities.cast(world, c)
+				elseif c.form < c.entry.formLimit and c.energy >= Evolution.cost(c, world) + 2 and c.v > 40 then
+					Evolution.evolve(world, c)
+				elseif
+					c.v > 36
+					and c.powerCd <= 0
+					and (c.energy > 52 or c.form == 4 or c.form == c.entry.formLimit)
+				then
+					Abilities.cast(world, c)
+				end
 			end
 		elseif time - (c.lastControl or 0) > 0.48 then
 			c.driver = { gas = 0, steer = 0, drift = false }
@@ -124,6 +143,8 @@ function Race.step(world, dt)
 				end
 			end
 		end
+		Abilities.step(world, c, dt)
+		Evolution.step(world, c, dt)
 		local from = c.s
 		Vehicle.step(world.track, c, dt, time, world)
 		Checkpoints.advance(world.track, c, from, c.s, dt, time, world.laps)

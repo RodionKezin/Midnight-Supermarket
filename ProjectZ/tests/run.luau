@@ -6,7 +6,7 @@ local function test(label, body)
 	assert(ok, label .. " -> " .. tostring(reason))
 	n += 1
 end
-for _, name in { "core", "racing", "network", "geometry" } do
+for _, name in { "core", "racing", "network", "geometry", "forms" } do
 	local start = n
 	require("./" .. name)(T, test)
 	print(name, n - start)

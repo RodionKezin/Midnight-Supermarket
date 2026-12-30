@@ -1,3 +1,5 @@
+local Forms = require(game:GetService("ReplicatedStorage").Z.Config.Forms)
+local Beasts = require(game:GetService("ReplicatedStorage").Z.Config.Bestiary).byId
 local K = require(script.Parent.Kit)
 local G = require(game:GetService("ReplicatedStorage").Z.Shared.Geometry)
 local Dash = {}
@@ -71,6 +73,11 @@ function Dash.draw(app, root)
 	local fuel = K.meter(bar, 151, 44, 178, 12, 1, K.mint)
 	local nitro = K.meter(bar, 151, 66, 178, 7, 1, K.gold)
 	local skill = K.text(bar, 151, 76, 176, 28, "", 16, K.ice, K.bold)
+	local badge = K.box(root, 8, if app.touchScreen then 188 else 110, 268, 76, K.ink, 0.09)
+	local power = K.text(badge, 12, 4, 244, 32, "", 19, K.milk)
+	local transform = K.text(badge, 12, 38, 244, 29, "", 17, K.mint)
+	local guide = K.box(root, w / 2 - 270, 8, 540, 59, K.ink, 0.1)
+	local prompt = K.text(guide, 10, 2, 520, 55, "", 19, K.gold, K.bold, "center")
 	local chain = K.text(root, w / 2 - 230, h - 182, 460, 58, "", 29, K.gold, K.heavy, "center")
 	chain.TextStrokeTransparency = 0.16
 	chain.TextStrokeColor3 = G.color(K.ink)
@@ -132,6 +139,51 @@ function Dash.draw(app, root)
 		fuel.Size = UDim2.fromScale(math.clamp(c.energy / c.capacity, 0, 1), 1)
 		nitro.Size = UDim2.fromScale(math.clamp(c.nitro / 100, 0, 1), 1)
 		skill.Text = math.floor(c.energy) .. "   /   НИТРО " .. math.floor(c.nitro)
+		local beast = Beasts[c.entry.beast]
+		local a = beast.powers[c.form]
+		local f = Forms[c.form + 1]
+		power.Text = a.name
+			.. (if c.powerCd > 0 then string.format("   %.1f с", c.powerCd) else "   ·   " .. a.cost)
+		transform.Text = (if c.formTime > 0 then math.ceil(c.formTime) .. " с     " else "")
+			.. (
+				if c.form < c.entry.formLimit and f
+					then "→  " .. f.name .. "   " .. f.cost
+					else Forms[c.form].title
+			)
+		local tutorial = session.spec.mode == "Tutorial"
+		guide.Visible = c.primed or tutorial
+		if c.primed then
+			prompt.Text = "Атака!  Смени полосу или нажми «Приём»"
+		elseif tutorial then
+			local k = app.p.keys
+			local function key(name, word)
+				return if app.touchScreen then word else k[name]
+			end
+			prompt.Text = if session.now < 3
+				then "Жми "
+					.. key("Throttle", "газ")
+					.. " перед стартом. Держись по центру"
+				elseif c.h > 1 then "В воздухе нажми " .. key("Trick", "«Трюк»")
+				elseif c.form < 4 and f and c.energy >= f.cost and c.formCd <= 0 then "Нажми " .. key(
+					"Evolve",
+					"«Форма»"
+				) .. "  →  " .. f.name
+				elseif c.form == 4 then "Высшая форма! Приём   " .. key(
+					"Power",
+					"«Приём»"
+				)
+				elseif c.nitro >= 25 and c.boost <= 0 then "Разгоняйся на прямой   " .. key(
+					"Boost",
+					"«Нитро»"
+				)
+				elseif c.powerCd <= 0 and c.energy >= a.cost then a.name .. "   /   " .. key(
+					"Power",
+					"«Приём»"
+				)
+				else "В повороте удерживай "
+					.. key("Drift", "«Дрифт»")
+					.. ", затем отпусти"
+		end
 		chain.Text = if c.trick
 			then "ВРАЩЕНИЕ"
 			elseif c.drifting then "ДРИФТ  +" .. math.floor(c.charge * 100)

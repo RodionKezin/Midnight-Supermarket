@@ -4,7 +4,7 @@ local Vehicle = require(Z.Shared.Vehicle)
 local Wire = require(Z.Shared.Wire)
 local G = require(Z.Shared.Geometry)
 local Circuit = require(script.Parent.Circuit)
-local Chassis = require(script.Parent.Chassis)
+local Morph = require(script.Parent.Morph)
 local RaceView = {}
 local C, A, V = CFrame.new, CFrame.Angles, Vector3.new
 local origin = V(0, 3200, 0)
@@ -126,7 +126,7 @@ function RaceView.install(app)
 			local car = Vehicle.create(entry, i)
 			car.shownS, car.shownX = car.s, car.x
 			r.cars[i] = car
-			r.rigs[i] = Chassis.create(model, entry, pose(track, car), { detail = i == index })
+			r.rigs[i] = Morph.create(model, entry, pose(track, car), 1, i == index)
 		end
 		r.circuit = Circuit.build(model, track, origin, app.p.settings.quality)
 		app.draw()
@@ -158,7 +158,20 @@ function RaceView.install(app)
 				cf *= A(0, math.pi * 2 * math.clamp((car.air - (car.trickAt or 0.15)) / 0.56, 0, 1), 0)
 			end
 			local nearby = math.abs(car.s - c.s) < 120
-			Chassis.pose(r.rigs[i], cf, car, r.now, nearby)
+			local rig = r.rigs[i]
+			if rig.form ~= car.form then
+				rig.model:Destroy()
+				rig = Morph.create(r.model, car.entry, cf, car.form, i == r.index)
+				r.rigs[i] = rig
+			end
+			if car.out then
+				if rig.model.Parent then
+					rig.model:Destroy()
+				end
+			elseif nearby or not rig.last or r.now - rig.last > 0.09 then
+				Morph.pose(rig, cf, car, r.now, nearby)
+				rig.last = r.now
+			end
 			if i == r.view then
 				camera(app, r, car, dt)
 			end

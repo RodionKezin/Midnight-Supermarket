@@ -82,6 +82,7 @@ function Vehicle.create(entry, index)
 			boosts = 0,
 			evolutions = 0,
 			highForm = 1,
+			blocks = 0,
 		},
 		mastery = { 0, 0, 0, 0 },
 		trick = false,
@@ -142,7 +143,7 @@ local function drift(c, dt, steer, grip)
 		end
 		c.stats.drift += dt
 		local focused = if steer * c.driftSign < 0 then 1.25 else 1
-		local gain = dt * (0.45 + math.min(1.15, math.abs(c.side) * 0.04)) * focused
+		local gain = dt * (0.45 + math.min(1.15, math.abs(c.side) * 0.04)) * focused * (c.driftGain or 1)
 		c.charge = math.min(4, c.charge + gain)
 		c.points += gain * 95 * (1 + c.combo * 0.12)
 		c.nitro = math.min(100, c.nitro + gain * 10)
@@ -256,7 +257,10 @@ function Vehicle.step(track, c, dt, time, world)
 	local steer = c.driver.steer
 	local assist = c.entry.assist
 	local slick = if surface == "ice" then 0.5 elseif surface == "wet" then 0.76 else 1
-	local grip = car.grip * c.grip * slick * (if world.weather == "Rain" and surface ~= "tunnel" then 0.9 else 1)
+	local grip = (if world.normal then 1 else car.grip)
+		* c.grip
+		* slick
+		* (if world.weather == "Rain" and surface ~= "tunnel" then 0.9 else 1)
 	grip = drift(c, dt, steer, grip)
 	local air = c.h > 0
 	local target = car.speed * c.pace * (if c.slow > 0 then 0.68 else 1)
@@ -341,7 +345,7 @@ function Vehicle.step(track, c, dt, time, world)
 	end
 	if c.v > 18 then
 		Vehicle.charge(c, dt * 1.65)
-		c.nitro = math.min(100, c.nitro + dt * 0.75)
+		c.nitro = math.min(100, c.nitro + dt * 0.75 * (c.stamina or 1))
 	end
 end
 return Vehicle
