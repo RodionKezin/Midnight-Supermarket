@@ -191,7 +191,7 @@ function Props:step(now, s)
 	local reverse = self.last.incident == "minute"
 	local minute = if reverse then 17 else tonumber(time:sub(4, 5))
 	local hour = if reverse then 0 else tonumber(time:sub(1, 2)) % 12
-	local second = math.floor(if s and s.outcome == "loop" then -now else now)
+	local second = math.floor(if s and s.outcome == "loop" then -now else now) % 60
 	if self.lastSecond == second and self.lastMinute == minute then
 		return
 	end

@@ -43,24 +43,36 @@ local function head(p)
 	end
 	return face.Position
 end
-local function send(p)
+local function send(p, force)
+	local link = buckets[p]
+	if not link or not link.ready then
+		return
+	end
 	local w = round and round.staff[uid(p)]
 	if w then
 		remote:FireClient(p, "state", epoch, round.s, w)
 	else
 		local active = round and round.s.phase ~= "result"
-		remote:FireClient(p, "lobby", epoch, if active then round.s.team else 0)
+		local count = if active then round.s.team else 0
+		if force or link.view ~= epoch or link.count ~= count then
+			link.view, link.count = epoch, count
+			remote:FireClient(p, "lobby", epoch, count)
+		end
 	end
 end
 local function publish()
 	if not round then
 		return
 	end
-	if revision ~= round.revision then
+	local all = revision ~= round.revision
+	if all or next(round.pending) then
 		revision = round.revision
 		for _, p in Players:GetPlayers() do
-			send(p)
+			if all or round.pending[uid(p)] then
+				send(p)
+			end
 		end
+		table.clear(round.pending)
 	end
 	for _, line in round.out do
 		for _, p in Players:GetPlayers() do
@@ -88,7 +100,7 @@ local function position(p, char)
 		return
 	end
 	local w = round and round.staff[uid(p)]
-	local active = w and round.s.phase ~= "result"
+	local active = w and round.s.phase ~= "result" and round.s.phase ~= "departure"
 	root.Anchored = not active
 	if active then
 		local x = Store.spawn[1] + ((w.slot - 1) % 2 - 0.5) * 2.75
@@ -179,8 +191,9 @@ remote.OnServerEvent:Connect(function(p, verb, id, arg, clientEpoch)
 	if not buckets[p] or not Access.accept(buckets[p], now, verb, id, arg, clientEpoch) then
 		return
 	end
+	buckets[p].ready = true
 	if verb == "sync" then
-		send(p)
+		send(p, true)
 		return
 	end
 	if
@@ -189,7 +202,7 @@ remote.OnServerEvent:Connect(function(p, verb, id, arg, clientEpoch)
 	then
 		join(p, now)
 	elseif clientEpoch ~= epoch then
-		send(p)
+		send(p, true)
 	elseif round and round.staff[uid(p)] then
 		local ok, why = round:act(uid(p), verb, id, arg, now, head(p), clear)
 		if not ok and why then
@@ -215,9 +228,10 @@ RunService.Heartbeat:Connect(function(dt)
 				poses[uid(p)] = head(p)
 			end
 		end
+		local wasDeparting = round.s.phase == "departure"
 		round:tick(now, poses)
 		publish()
-		if round.s.phase == "result" then
+		if not wasDeparting and round.s.outcome then
 			for _, p in Players:GetPlayers() do
 				if p.Character then
 					task.spawn(position, p, p.Character)

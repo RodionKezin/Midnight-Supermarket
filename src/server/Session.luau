@@ -15,6 +15,7 @@ function Session.new(seed, now)
 		order = 0,
 		seen = {},
 		revision = 0,
+		pending = {},
 		out = {},
 		s = {
 			start = now,
@@ -45,7 +46,12 @@ function Session.new(seed, now)
 	return self
 end
 
-function Session:dirty()
+-- A camera change has one recipient. A sale or world change is shared.
+function Session:dirty(only)
+	if only then
+		self.pending[only.id] = true
+		return
+	end
 	self.revision += 1
 end
 
@@ -151,7 +157,7 @@ function Session:tick(now, positions)
 		end
 		if positions and w.feed and not Focus.inRange(positions[id], Store.sites.cctv) then
 			w.feed, w.since = nil, nil
-			self:dirty()
+			self:dirty(w)
 		end
 		if w.till and positions then
 			local c = Customers.find(s, w.till)
@@ -176,7 +182,7 @@ function Session:act(uid, verb, id, arg, now, head, clear)
 		Customers.release(self, w)
 		if w.feed then
 			w.feed, w.since = nil, nil
-			self:dirty()
+			self:dirty(w)
 		end
 		return true
 	end

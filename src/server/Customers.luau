@@ -195,7 +195,11 @@ function Customers.tick(round, now)
 	local busy = 0
 	for i = #s.customers, 1, -1 do
 		local c = s.customers[i]
-		if now >= c.due or (c.mode == "empty" and s.stock[c.dept] > 0) then
+		-- A stationary queue position only changes when someone ahead leaves.
+		if c.mode == "queue" and waiting(s, c.lane, c.order) + 1 == c.slot then
+			continue
+		end
+		if now >= c.due or c.mode == "queue" or (c.mode == "empty" and s.stock[c.dept] > 0) then
 			if step(round, c, now) then
 				table.remove(s.customers, i)
 			end

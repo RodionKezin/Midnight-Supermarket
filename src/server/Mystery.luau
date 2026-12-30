@@ -153,7 +153,7 @@ local function feed(r, w, verb, arg, now)
 	else
 		return false
 	end
-	r:dirty()
+	r:dirty(w)
 	return true
 end
 

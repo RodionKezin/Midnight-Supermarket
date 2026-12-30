@@ -398,6 +398,14 @@ for _ = 1, 150 do
 	end
 end
 assert(state.customers[1].mode == "till")
+local before = peers[c].state
+local mainState = state
+d.Character:PivotTo(CF.new(32.5, 3, -31))
+request(d, "use", "cctv")
+request(d, "watch", "cctv", "4")
+assert(peers[d].me.feed == 4 and peers[c].state == before and state == mainState, "CCTV selection broadcast")
+request(d, "cancel")
+assert(not peers[d].me.feed and state == mainState)
 for _, peer in { b, c } do
 	peer.Character:PivotTo(CF.new(-13, 3, 21))
 end
@@ -461,3 +469,5 @@ end
 print(
 	"OK · real join/remove callbacks with peer doubles, capacity, contention, stale epoch, respawn and replay cleanup"
 )
+
+require("./presentation")(place)

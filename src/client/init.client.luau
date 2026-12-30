@@ -17,28 +17,56 @@ boot.BackgroundColor3 = Color3.fromHex("10191B")
 boot.TextColor3 = Color3.fromHex("E4D7AE")
 boot.Font = Enum.Font.Code
 boot.TextSize = 20
+boot.TextWrapped = true
 boot.Text = "MIDNIGHT   /   ИНИЦИАЛИЗАЦИЯ КАССЫ…"
 boot.Parent = gui
-local remote = RS:WaitForChild("NightShift")
-local Shared = RS:WaitForChild("Shared")
+local Loading = require(script:WaitForChild("Loading"))
+local function child(parent, key)
+	return Loading.child(parent, key, boot)
+end
+local remote = child(RS, "NightShift")
+local Shared = child(RS, "Shared")
 for _, key in
 	{ "Store", "Focus", "Paths", "Visitors", "Build", "Packaging", "Story", "Assignments", "Vehicle" }
 do
-	Shared:WaitForChild(key)
+	child(Shared, key)
+end
+for _, key in
+	{
+		"Camera",
+		"Devices",
+		"Environment",
+		"Figure",
+		"Finale",
+		"Hud",
+		"Interface",
+		"Ledger",
+		"Loads",
+		"Print",
+		"Props",
+		"Scene",
+		"Sound",
+		"Weather",
+	}
+do
+	child(script, key)
+end
+for _, key in { "PCM", "Monitor", "Mixer", "Assets" } do
+	child(script.Sound, key)
 end
 local Store = require(Shared.Store)
 local Focus = require(Shared.Focus)
 local A = require(Shared.Assignments)
-local Camera = require(script:WaitForChild("Camera"))
-local Print = require(script:WaitForChild("Print"))
-local Interface = require(script:WaitForChild("Interface"))
-local Environment = require(script:WaitForChild("Environment"))
-local Sound = require(script:WaitForChild("Sound"))
-local Hud = require(script:WaitForChild("Hud"))
-local Scene = require(script:WaitForChild("Scene"))
-local map = workspace:WaitForChild("BirchFalls")
-while #map:GetDescendants() < (map:GetAttribute("Stations") or math.huge) do
-	task.wait(0.12)
+local Camera = require(script.Camera)
+local Print = require(script.Print)
+local Interface = require(script.Interface)
+local Environment = require(script.Environment)
+local Sound = require(script.Sound)
+local Hud = require(script.Hud)
+local Scene = require(script.Scene)
+local map = child(workspace, "BirchFalls")
+while Loading.map(map, boot) == false do
+	map = child(workspace, "BirchFalls")
 end
 
 local app = {

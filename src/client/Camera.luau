@@ -76,7 +76,7 @@ function Camera:step(dt)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local mouse = app.mode == "play" and not GuiService.MenuIsOpen
+	local mouse = app.mode == "play" and not GuiService.MenuIsOpen and not Input:GetFocusedTextBox()
 	local lock = mouse and Input.MouseEnabled
 	Input.MouseBehavior = if lock then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
 	Input.MouseIconEnabled = not lock
