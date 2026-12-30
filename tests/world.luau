@@ -135,10 +135,13 @@ local function check(path)
 end
 check(Paths.enter())
 for i in Store.departments do
-	check(Paths.shop(i))
-	for lane = 1, 2 do
-		for slot = 1, 2 do
-			check(Paths.line(i, lane, slot))
+	for _, z in Paths.shelfStops do
+		check(Paths.shop(i, z))
+		check(Paths.emptyExit(i, z))
+		for lane = 1, 2 do
+			for slot = 1, 2 do
+				check(Paths.line(i, z, lane, slot))
+			end
 		end
 	end
 end

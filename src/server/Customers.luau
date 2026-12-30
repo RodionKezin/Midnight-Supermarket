@@ -21,6 +21,21 @@ function Customers.at(s, lane)
 	return nil
 end
 
+local function shelfStop(s, dept)
+	local taken = {}
+	for _, other in s.customers do
+		if other.dept == dept and not other.lane and other.mode ~= "exit" then
+			taken[other.shelfZ] = true
+		end
+	end
+	for _, z in Paths.shelfStops do
+		if not taken[z] then
+			return z
+		end
+	end
+	error("Customer cap exceeds the number of shelf stops")
+end
+
 function Customers.spawn(round, key, now)
 	local s, d = round.s, round.director
 	round.serial += 1
@@ -50,6 +65,7 @@ function Customers.spawn(round, key, now)
 		number = round.serial,
 		key = key,
 		dept = dept,
+		shelfZ = shelfStop(s, dept),
 		greeting = d:choose(profile.greetings),
 		speed = profile.speed,
 		items = basket,
@@ -89,7 +105,7 @@ local function toLine(round, c, now)
 	round.order += 1
 	c.order, c.lane = round.order, lane
 	c.slot = waiting(s, lane, c.order) + 1
-	Paths.travel(c, "line", Paths.line(c.dept, lane, c.slot), now)
+	Paths.travel(c, "line", Paths.line(c.dept, c.shelfZ, lane, c.slot), now)
 end
 
 function Customers.release(round, w)
@@ -134,7 +150,7 @@ local function step(round, c, now)
 	local s = round.s
 	local profile = Visitors[c.key]
 	if c.mode == "enter" then
-		Paths.travel(c, "seek", Paths.shop(c.dept), now)
+		Paths.travel(c, "seek", Paths.shop(c.dept, c.shelfZ), now)
 	elseif c.mode == "seek" then
 		local d = Store.departments[c.dept]
 		Paths.stop(c, "choose", now, if c.key == "rush" then 1.2 else 3.5, math.sign(d.shelf - d.stop), 0)
@@ -157,8 +173,7 @@ local function step(round, c, now)
 			choose(round, c, now)
 		else
 			s.lost += 1
-			local x = Store.departments[c.dept].stop
-			Paths.travel(c, "exit", { x, -2, x, 9, 7, 9, 7, 39 }, now)
+			Paths.travel(c, "exit", Paths.emptyExit(c.dept, c.shelfZ), now)
 			round:say(nil, profile.name .. " · полка опустела.", "bell")
 		end
 	elseif c.mode == "line" or c.mode == "queue" then

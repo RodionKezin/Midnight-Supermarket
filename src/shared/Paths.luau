@@ -1,7 +1,11 @@
 -- Paths are flat x,z arrays in travel order. One server transition replaces
 -- a complete leg. No per-frame replication or dependence on client collisions.
 local Store = require(if script then script.Parent.Store else "./Store")
-local Paths = {}
+local Paths = {
+	-- Keep the first stop well inside the aisle and room for three more
+	-- baskets, even when the people ahead are waiting for the same item.
+	shelfStops = { -2, 1.4, 4.8, -5.4 },
+}
 
 local function length(dx, dz)
 	return math.sqrt(dx * dx + dz * dz)
@@ -48,18 +52,23 @@ function Paths.enter()
 	return { 3, 39, 3, 29, 3, 10 }
 end
 
-function Paths.shop(dept)
+function Paths.shop(dept, z)
 	local x = Store.departments[dept].stop
-	return { 3, 10, x, 10, x, -2 }
+	return { 3, 10, x, 10, x, z }
 end
 
-function Paths.line(dept, lane, slot)
+function Paths.emptyExit(dept, z)
+	local x = Store.departments[dept].stop
+	return { x, z, x, 9, 7, 9, 7, 39 }
+end
+
+function Paths.line(dept, z, lane, slot)
 	local x = Store.departments[dept].stop
 	local register = Store.counters[lane]
 	local side = if lane == 1 then 1 else -1
 	return {
 		x,
-		-2,
+		z,
 		x,
 		8.5,
 		register + side * (slot - 1) * 3.8,

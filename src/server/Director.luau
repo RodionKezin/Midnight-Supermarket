@@ -28,22 +28,39 @@ function Director:choose(options)
 	return options[self:draw(#options)]
 end
 
-function Director:customer()
+local function nextAbsent(deck, inside, last)
+	for i = #deck, 1, -1 do
+		local key = deck[i]
+		if key ~= last and not inside[key] then
+			return table.remove(deck, i)
+		end
+	end
+	return nil
+end
+
+function Director:customer(inside)
 	local key
 	if self.arrivals == 0 then
 		key = "driver"
 	else
-		if #self.deck == 0 then
-			self.deck = { "regular", "rush", "chat", "stranger", "forget", "driver" }
-			for i = #self.deck, 2, -1 do
+		key = nextAbsent(self.deck, inside, self.last)
+		if not key then
+			-- Keep deferred names at the top. A visit only ends once the
+			-- previous actor has walked all the way out of the parking lot.
+			local fresh = {}
+			for _, name in { "regular", "rush", "chat", "stranger", "forget", "driver" } do
+				if not table.find(self.deck, name) then
+					table.insert(fresh, name)
+				end
+			end
+			for i = #fresh, 2, -1 do
 				local j = self:draw(i)
-				self.deck[i], self.deck[j] = self.deck[j], self.deck[i]
+				fresh[i], fresh[j] = fresh[j], fresh[i]
 			end
-			if self.deck[#self.deck] == self.last then
-				self.deck[1], self.deck[#self.deck] = self.deck[#self.deck], self.deck[1]
-			end
+			table.move(self.deck, 1, #self.deck, #fresh + 1, fresh)
+			self.deck = fresh
+			key = nextAbsent(self.deck, inside, self.last)
 		end
-		key = table.remove(self.deck)
 	end
 	self.last = key
 	self.arrivals += 1
@@ -65,8 +82,9 @@ function Director:service(s, now, busy)
 	if now < self.nextGuest or now >= s.closingAt - 35 then
 		return
 	end
-	local active = 0
+	local active, inside = 0, {}
 	for _, c in s.customers do
+		inside[c.key] = true
 		if c.mode ~= "exit" then
 			active += 1
 		end
@@ -79,7 +97,7 @@ function Director:service(s, now, busy)
 	then
 		return
 	end
-	local guest = self:customer()
+	local guest = self:customer(inside)
 	self.nextGuest = now + math.max(17, 43 + Story.weather[s.weather].pace - 8 * count) + self:draw(10)
 	return guest
 end

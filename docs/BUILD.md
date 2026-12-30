@@ -31,6 +31,7 @@ luau-compile --null src tests tools
 stylua --syntax Luau --column-width 110 --check src tests tools
 luau tests/firstSale.luau
 luau tests/night.luau
+luau tests/traffic.luau
 luau tests/decisions.luau
 lune run tests/world.luau
 lune run tests/loading.luau
@@ -52,6 +53,7 @@ luau-lsp analyze --sourcemap sourcemap.json --definitions @roblox=../globals.d.l
 | --- | --- |
 | firstSale | Закрытая видимость, дальность, блокировка кассы, прерывание и повторная оплата |
 | night и decisions | Полные смены при разных seed и составах, бездействие, все типы событий, условия решений, ничья, резервирование и некорректные запросы |
+| traffic | 1 000 смен без обслуживания, повторные визиты после ухода, расстояние между стоящими посетителями, включая ожидание у одной полки |
 | world и route | Генерация геометрии из файла места, доступные клетки, линии видимости, пути покупателей и одиночный маршрут с затратами времени |
 | loading | Запоздавшие атрибуты, поступление объектов частями и завершение подписки |
 | runtime и presentation | Загрузка серверной и клиентской точек входа из сборки, обработчики интерфейса, имитация нескольких подключений, смена раундов, реквизит и финальные сцены |
