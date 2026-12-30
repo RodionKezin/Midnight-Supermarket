@@ -104,6 +104,8 @@ function RaceView.install(app)
 	end
 	function app.events.Start(spec, index)
 		app.closeRace()
+		app.leagueRace = spec.league
+		app.grid = spec.entries
 		local track = Track.get(spec.course)
 		local model = G.group(workspace, "ZCircuit")
 		local r = {
@@ -141,11 +143,31 @@ function RaceView.install(app)
 			applyFrame(r, decoded)
 		end
 	end)
+	function app.nextCamera(delta)
+		local r = app.race
+		if not r then
+			return
+		end
+		if r.index > 0 and not r.cars[r.index].out and not r.cars[r.index].finish then
+			return
+		end
+		for j = 1, #r.cars do
+			local i = (r.view + j * delta - 1) % #r.cars + 1
+			if not r.cars[i].out then
+				r.view = i
+				r.camera = nil
+				return
+			end
+		end
+	end
 	function app.raceStep(dt)
 		local r = app.race
 		dt = math.min(0.08, dt)
 		r.now += dt
-		if r.index > 0 then
+		if r.cars[r.view].out then
+			app.nextCamera(1)
+		end
+		if r.index > 0 and not r.cars[r.index].out and not r.cars[r.index].finish then
 			r.cars[r.index].driver = app.axes(r, dt)
 		end
 		local c = r.cars[r.view]

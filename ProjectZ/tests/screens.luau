@@ -87,4 +87,53 @@ return function(_, test)
 		click("На старт")
 		assert(D.calls[#D.calls][3] == "Start")
 	end)
+
+	test("League, ranked queue and spectator controls", function()
+		app.events.Sync(p, "Online", true)
+		click("Лига")
+		click("Пилоты, эфир и сезон")
+		app.events.Board({ scope = "local", top = { { name = "Pilot", score = 1032 } }, season = 1, rooms = {}, peers = {} })
+		click("Лидеры")
+		click("В лигу")
+		click("В очередь")
+		assert(D.calls[#D.calls][1] == "Queue")
+		app.events.Sync(p, "Queue", true)
+		local info = {
+			id = 1,
+			mode = "Ranked",
+			seconds = -1,
+			votes = { Crown = 1 },
+			winner = "Crown",
+			roster = { { name = "Pilot", beast = "Cryon" } },
+			bots = 0,
+		}
+		app.events.QueueInfo(info, "Crown", true)
+		click("Покинуть очередь")
+		assert(D.calls[#D.calls][1] == "Leave")
+		app.events.Sync(p, "Watch", true)
+		local pilots = T.use(T.Z.Shared.Pilots)
+		local spec = {
+			id = 32,
+			entries = { pilots.entry(1, 0.8), pilots.entry(2, 0.8) },
+			course = "Crown",
+			countdown = 5,
+			league = true,
+			mode = "Cup",
+			laps = 1,
+		}
+		app.events.Start(spec, 0)
+		app.raceStep(0.03)
+		click("›")
+		assert(app.race.view == 2)
+		app.events.Sync(p, "Results", true)
+		app.events.Results(
+			32,
+			{ { name = "A", index = 2, finish = 38 }, { name = "B", index = 1, finish = 40 } },
+			0,
+			"Cup",
+			"Crown"
+		)
+		app.stageStep(0.01)
+		assert(#app.stage3.winners == 2)
+	end)
 end

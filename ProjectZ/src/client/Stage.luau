@@ -1,5 +1,7 @@
 local UIS = game:GetService("UserInputService")
 local Z = game:GetService("ReplicatedStorage").Z
+local G = require(Z.Shared.Geometry)
+local Creature = require(script.Parent.Creature)
 local Vehicle = require(Z.Shared.Vehicle)
 local Morph = require(script.Parent.Morph)
 local Arena = require(script.Parent.Arena)
@@ -26,7 +28,10 @@ local function camera(app, scene, dt)
 	elseif mode == "Champion" then
 		cf = Arena.ringFrame(1.51 + t * 0.827, 68.1) * C(5, 3.5, -10) * A(-0.13, 0.41, 0) * A(0, math.pi, 0)
 	elseif app.state == "Results" and not app.page then
-		cf = CFrame.lookAt((origin * C(3 * math.sin(t * 0.35), 7, -32)).Position, (origin * C(6, 3, 0)).Position)
+		cf = CFrame.lookAt(
+			(origin * C(1.8 * math.sin(t * 0.35), 8, -27)).Position,
+			(origin * C(8.7, 3.9, 0)).Position
+		)
 	else
 		local angle = math.sin(t * 0.29) * 0.2
 		local radius = (if app.vertical then 23 else 17.6) * scene.zoom
@@ -41,6 +46,41 @@ local function camera(app, scene, dt)
 	cam.CFrame = scene.camera
 	cam.Focus = scene.camera * C(0, 0, -18)
 	cam.FieldOfView = fov
+end
+local function winners(s, app)
+	if s.podium then
+		return
+	end
+	local set = G.group(s.model, "Laurels")
+	local people = {}
+	for i, row in app.results.rows do
+		if i > 3 then
+			break
+		end
+		local e = app.grid and app.grid[row.index]
+		if not e or not row.finish then
+			continue
+		end
+		local x = ({ 0, 4.3, -4.3 })[i]
+		local y = ({ 2.45, 1.47, 0.82 })[i]
+		local here = s.base * C(x, 0, if i == 1 then -0.35 else 0.83)
+		local stand = G.post(
+			set,
+			here * C(0, y * 0.5, 0),
+			4.54,
+			y,
+			({ "EEB139", "B2D3DF", "BD6449" })[i],
+			Enum.Material.Metal
+		)
+		G.post(set, here * C(0, y, 0), 4.59, 0.19, "FFEAC1")
+		local plate = G.box(stand, here * C(0, y * 0.46, -2.24), Vector3.new(1.3, y * 0.82, 0.24), "233557")
+		G.sign(plate, plate, tostring(i), "FFEAC1")
+		local pose = here * C(0, y + 0.13, 0) * A(0, -0.23, 0)
+		local a = Creature.create(set, e.beast, pose, 0.97, "Friend", true)
+		table.insert(people, { body = a, pose = pose })
+	end
+	s.podium = set
+	s.winners = people
 end
 function Stage.install(app)
 	function app.clearStage()
@@ -63,6 +103,12 @@ function Stage.install(app)
 			app.stage3 = s
 		end
 		local s = app.stage3
+		if app.state == "Results" and app.results then
+			winners(s, app)
+		elseif s.podium then
+			s.podium:Destroy()
+			s.podium, s.winners = nil, nil
+		end
 		local key = entry.beast .. entry.car .. form .. (signature or "")
 		if key ~= s.key then
 			if s.hero then
@@ -88,7 +134,21 @@ function Stage.install(app)
 		end
 		s.car.anim = math.max(0, s.car.anim - dt * 1.51)
 		local pose = s.base * A(0, s.yaw, 0)
-		Morph.pose(s.hero, pose, s.car, s.time, true)
+		if s.podium and #s.winners > 0 then
+			s.hero.model:PivotTo(s.base * C(0, -110, 0))
+			for i, actor in s.winners do
+				Creature.pose(
+					actor.body,
+					actor.pose,
+					s.time + i * 0.18,
+					if i == 1 then "Joy" else "Greet",
+					0,
+					true
+				)
+			end
+		else
+			Morph.pose(s.hero, pose, s.car, s.time, true)
+		end
 		if (s.last or -1) + 1 / 24 < s.time then
 			Arena.animate(s, s.time)
 			s.last = s.time

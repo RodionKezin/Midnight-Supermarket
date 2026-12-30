@@ -223,15 +223,12 @@ function Match.install(app)
 		end
 		for _, peer in app.players do
 			if peer.ready and peer ~= u then
-				table.insert(
-					peers,
-					{
-						slot = peer.slotId,
-						name = peer.player.DisplayName,
-						state = peer.state,
-						beast = peer.p.beast,
-					}
-				)
+				table.insert(peers, {
+					slot = peer.slotId,
+					name = peer.player.DisplayName,
+					state = peer.state,
+					beast = peer.p.beast,
+				})
 			end
 		end
 		local top, scope, season = app.standings()

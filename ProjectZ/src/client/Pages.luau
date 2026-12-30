@@ -32,7 +32,7 @@ function Pages.Courses(app, root)
 	end, "line")
 	K.button(panel, 24, 556, w - 48, 66, "Назад", app.back, "line")
 end
-Pages.League = Pages.Courses
+
 function Pages.Results(app, root)
 	if not app.results then
 		return
@@ -40,7 +40,7 @@ function Pages.Results(app, root)
 	local res = app.results
 	local panel, w =
 		Pages.sheet(app, root, "Результаты", string.upper(Courses.byId[res.course].name), 702)
-	local height = math.min(56, 402 / #res.rows)
+	local height = math.min(56, 334 / #res.rows)
 	for i, row in res.rows do
 		local y = 130 + (i - 1) * height
 		local tint = if row.index == res.index then K.gold else K.milk
@@ -52,7 +52,11 @@ function Pages.Results(app, root)
 			y,
 			188,
 			height,
-			if row.out then "Выход" else K.time(row.finish),
+			if row.out
+				then "Выбыл"
+				elseif res.mode == "Drift" and row.finish then row.points .. " очк."
+				elseif row.team then "T" .. row.team .. "   " .. K.time(row.finish)
+				else K.time(row.finish),
 			21,
 			tint,
 			K.code,
@@ -74,15 +78,49 @@ function Pages.Results(app, root)
 			true
 		)
 	end
-	K.button(panel, 22, 562, w - 44, 66, "Вернуться", function()
+	if app.standing and app.standing.ranked then
+		K.text(
+			panel,
+			27,
+			484,
+			w - 54,
+			47,
+			string.format("Рейтинг   %d    (%+d)", app.standing.rating, app.standing.delta),
+			22,
+			K.mint
+		)
+	elseif res.mode == "Teams" and res.rows[1].teamScore then
+		local scores = { 0, 0 }
+		for _, row in res.rows do
+			scores[row.team] = row.teamScore
+		end
+		K.text(
+			panel,
+			27,
+			484,
+			w - 54,
+			47,
+			"Синие   " .. scores[1] .. "   /   " .. scores[2] .. "   Золотые",
+			23,
+			K.gold
+		)
+	end
+	local retry = res.index > 0 and app.leagueRace
+	if retry then
+		K.button(panel, w / 2 + 5, 562, w / 2 - 29, 66, "Ещё заезд", function()
+			app.send("Rematch")
+		end, "prime")
+	end
+	K.button(panel, 22, 562, if retry then w / 2 - 29 else w - 44, 66, "Вернуться", function()
 		app.send("Return")
-	end, "prime")
+	end, if retry then "line" else "prime")
 end
 function Pages.install(app)
 	function app.sheet(...)
 		return Pages.sheet(app, ...)
 	end
 	require(script.Parent.Adventure).install(app, Pages)
+	require(script.Parent.League).install(app, Pages)
 	require(script.Parent.Foot).install(app)
 	K.connect(app)
 	function app.open(page)
@@ -131,7 +169,8 @@ function Pages.install(app)
 			end
 		end
 	end
-	function app.events.Results(id, rows, index, mode, course, summary)
+	function app.events.Results(id, rows, index, mode, course, summary, standing)
+		app.standing = standing
 		app.cue("finish")
 		app.results = { id = id, rows = rows, index = index, mode = mode, course = course, summary = summary }
 		app.draw()
@@ -140,6 +179,11 @@ function Pages.install(app)
 		local changed = app.state ~= state
 		app.p, app.state, app.mock = p, state, mock
 		if changed then
+			app.queue, app.timer, app.standing = nil, nil, nil
+			if app.invite then
+				app.invite:Destroy()
+				app.invite = nil
+			end
 			app.page, app.modal, app.results, app.rebind = nil, nil, nil, nil
 			app.pick, app.form = 1, 1
 			app.intro = if state == "Starter" and p.settings.cuts then 1 else nil

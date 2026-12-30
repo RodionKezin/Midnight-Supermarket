@@ -123,7 +123,45 @@ function Dash.draw(app, root)
 			K.milk
 		)
 	end
+	local spectator = K.box(root, w / 2 - 210, h - 253, 420, 61, K.ink, 0.07)
+	K.button(spectator, 1, 1, 61, 59, "‹", function()
+		app.nextCamera(-1)
+	end)
+	K.button(spectator, 358, 1, 61, 59, "›", function()
+		app.nextCamera(1)
+	end)
+	local watching = K.text(spectator, 68, 0, 283, 60, "", 19, K.milk, K.bold, "center")
+	local extra = K.text(rank, 8, 93, 270, 33, "", 18, K.paper, K.heavy)
+	extra.TextStrokeTransparency = 0.25
+	local grid = K.box(root, w / 2 - 286, h / 2 - 184, 572, 361, K.ink, 0.06)
+	K.flag(grid, 24, 20, 11, K.gold)
+	K.text(grid, 101, 10, 450, 52, "СТАРТОВЫЙ СОСТАВ", 24, K.gold, K.heavy)
+	for i, entry in r.spec.entries do
+		K.text(
+			grid,
+			26 + 264 * ((i - 1) % 2),
+			74 + 42 * math.floor((i - 1) / 2),
+			254,
+			35,
+			i .. "   " .. entry.name .. (if entry.bot then " • ИИ" else ""),
+			18,
+			if i == r.index then K.gold else K.milk
+		)
+	end
 	app.raceHUD = function(session, c)
+		grid.Visible = session.now < -3.18 and session.index > 0
+		local own = session.cars[session.index]
+		spectator.Visible = not own or own.out or own.finish == true
+		if spectator.Visible then
+			watching.Text = (if own and own.out then "Выбыл   /   " else "Эфир   /   ") .. c.entry.name
+		end
+		if session.spec.mode == "Knockout" then
+			extra.Text = "Выбывание    " .. math.ceil(16 - math.max(0, session.now) % 16) .. " с"
+		elseif session.spec.mode == "Drift" then
+			extra.Text = math.floor(c.points) .. " ОЧКОВ"
+		elseif c.entry.team then
+			extra.Text = if c.entry.team == 1 then "СИНИЕ" else "ЗОЛОТЫЕ"
+		end
 		place.Text = tostring(c.place or c.index) .. "/" .. #session.cars
 		clock.Text = K.time(session.now)
 		lap.Text = "КРУГ   " .. c.lap .. " / " .. (session.spec.laps or 2)
