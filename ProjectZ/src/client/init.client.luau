@@ -9,6 +9,7 @@ function app.send(name, ...)
 end
 require(script:WaitForChild("Input")).install(app)
 require(script:WaitForChild("RaceView")).install(app)
+require(script:WaitForChild("Audio")).install(app)
 require(script:WaitForChild("Pages")).install(app)
 push.OnClientEvent:Connect(function(name, ...)
 	local handler = app.events[name]
