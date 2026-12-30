@@ -34,6 +34,7 @@ local Print = require(script:WaitForChild("Print"))
 local Interface = require(script:WaitForChild("Interface"))
 local Environment = require(script:WaitForChild("Environment"))
 local Sound = require(script:WaitForChild("Sound"))
+local Hud = require(script:WaitForChild("Hud"))
 local Scene = require(script:WaitForChild("Scene"))
 local map = workspace:WaitForChild("BirchFalls")
 while #map:GetDescendants() < (map:GetAttribute("Stations") or math.huge) do
@@ -133,93 +134,6 @@ function app:use()
 	end
 end
 
-local function guide(s, w)
-	if s.phase == "intro" then
-		if Input.TouchEnabled then
-			return "Поверните камеру пальцем и отметьтесь у часов."
-		end
-		return "Посмотрите на часы и отметьте приход."
-	end
-	if w.carry then
-		return A.carry(w)
-	end
-	if s.phase == "closing" then
-		if w.vote then
-			return "Голос принят. Изменить можно по рации."
-		end
-		return "Рация  /  Выберите, как закончить смену."
-	end
-	if s.power then
-		return "Резервное питание · щит в POWER"
-	end
-	for _, c in s.customers do
-		if c.mode == "till" and not c.owner then
-			return "Касса 0" .. c.lane .. " · встаньте со стороны окна"
-		end
-	end
-	local e = s.incident
-	if e and e.examined then
-		return "Рация · передать или сохранить запись?"
-	end
-	if s.carbon and not s.clues.stub then
-		return "Второй чек · справа на кассе 01"
-	end
-	if s.trace and not s.clues.footage then
-		return "Камера 04 · найдите CCTV за залом"
-	end
-	if s.clues.footage and not s.beacon then
-		return "Зажгите номер 17 справа от входа."
-	end
-	for _, c in s.customers do
-		if c.mode == "empty" then
-			return "В STOCK нужна коробка · " .. Store.departments[c.dept].name
-		end
-		if c.mode == "ask" then
-			return "Помогите Эду · " .. Store.departments[c.dept].name
-		end
-	end
-	if s.jobs[1] then
-		return A.notes[s.jobs[1]]
-	end
-	if not s.carbon then
-		return "Из STAFF направо к SALES FLOOR. Кассы у витрины."
-	end
-	if not s.clues.archive and s.saved > 0 then
-		return "Загляните в папку в OFFICE."
-	end
-	return "Рация · журнал, поручения и план магазина"
-end
-
-local function notify(now)
-	local normal = app.mode == "play"
-		or app.mode == "video"
-		or app.mode == "cash"
-		or app.mode == "receipt"
-		or app.mode == "brief"
-		or app.mode == "title"
-	if app.advice and now >= (app.resetAdvice or 0) then
-		app.advice.Text = app.defaultAdvice
-	end
-	if not normal then
-		return
-	end
-	if app.nextLine <= now then
-		app.current = table.remove(app.mail, 1)
-		if app.current then
-			app.nextLine = now + math.clamp(utf8.len(app.current.text) * 0.06, 2.5, 6)
-			app.ui:reveal(app.toast)
-		end
-	end
-	app.toast.Visible = app.current ~= nil
-	if app.current then
-		app.message.Text = app.current.text
-		app.speaker.Text = app.current.by or "СМЕНА   /   17"
-	elseif app.effect and app.options.captions and app.mode == "play" and app.effect.untilTime > now then
-		app.toast.Visible = true
-		app.message.Text = app.effect.text
-		app.speaker.Text = "ЗВУК"
-	end
-end
 function app:menu()
 	self.dismissed = self.epoch
 	self.me, self.state, self.customer, self.report = nil, nil, nil, nil
@@ -370,6 +284,7 @@ local function receiveState(s, w)
 			or old.feed ~= w.feed
 			or (not s.power) ~= not previous.power
 			or s.trace ~= previous.trace
+			or s.erased ~= previous.erased
 		then
 			app:go("video")
 		end
@@ -460,7 +375,7 @@ Run:BindToRenderStep("Night17.Camera", Enum.RenderPriority.Camera.Value + 1, fun
 	if app.mode == "boot" then
 		return
 	end
-	notify(now)
+	Hud.notify(app, now)
 	if app.deadline then
 		local s = app.state
 		local left = math.max(0, math.ceil(math.min(s.deciding or math.huge, s.finish - 14) - now))
@@ -472,7 +387,7 @@ Run:BindToRenderStep("Night17.Camera", Enum.RenderPriority.Camera.Value + 1, fun
 			.. left
 			.. " с"
 	elseif app.stamp then
-		local old = app.me.feed == 4 and app.state.trace
+		local old = app.me.feed == 4 and app.state.trace and not app.state.erased
 		app.stamp.Text = if old
 			then "06 NOV 1989   /   00:17"
 			else "06 NOV 1999   /   " .. Store.time(app.state, now)
@@ -484,8 +399,8 @@ Run:BindToRenderStep("Night17.Camera", Enum.RenderPriority.Camera.Value + 1, fun
 		if label then
 			app.actionButton.Caption.Text = Print.hint(label, "E")
 		end
-		app.clock.Text = Store.time(app.state, now) .. "     /     ДЕЖУРЯТ  " .. app.state.team
-		app.goal.Text = guide(app.state, app.me)
+		app.clock.Text = Hud.clock(app.state, now)
+		app.goal.Text = Hud.guide(app.state, app.me)
 		app.progress.Size =
 			UDim2.fromOffset(math.clamp((now - app.state.start) / Store.duration, 0, 1) * 303, 2)
 		local cam = workspace.CurrentCamera

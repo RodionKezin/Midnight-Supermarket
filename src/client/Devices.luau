@@ -119,7 +119,7 @@ end
 function Devices.video(ui, app)
 	local s = app.state
 	local channel = app.me.feed
-	local old = channel == 4 and s.trace
+	local old = channel == 4 and s.trace and not s.erased
 	local top = ui:block(306, 59, "night", 0, 0, 0.02, 0.024, 0.22)
 	label(top, 11, 3, 286, 26, Store.cameras[channel].title, 19, "mint", bold)
 	app.stamp = label(top, 11, 28, 286, 24, "", 17, if old then "gold" else "white")

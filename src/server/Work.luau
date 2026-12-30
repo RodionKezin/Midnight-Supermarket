@@ -12,7 +12,7 @@ function Work.assign(r, key)
 	if key == "truck" then
 		s.bill = r.director:choose({ "017", "107", "071" })
 	end
-	r:say(nil, A.notes[key], "radio", "МЭЙ  /  ПОРУЧЕНИЕ")
+	r:say(nil, A.notes[key], "radio", "МЭЙ  /  ПОРУЧЕНИЕ", { job = key })
 	r:dirty()
 end
 

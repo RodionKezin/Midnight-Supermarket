@@ -190,7 +190,7 @@ function Scene:sync(s)
 	self.loads:sync(s, self.app.me)
 	-- Only this operator sees what was on the old tape.
 	local w = self.app.me
-	if s and s.trace and w and w.feed == 4 and not s.power then
+	if s and s.trace and not s.erased and w and w.feed == 4 and not s.power then
 		if not self.echo then
 			self.echo = Figure.new("ruth", self.fx)
 			local b = Build.new(self.echo.model, CF(-2, 3.09, -47) * CFrame.Angles(0, 1.33, 0))

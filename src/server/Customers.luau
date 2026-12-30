@@ -173,7 +173,13 @@ local function step(round, c, now)
 		end
 	elseif c.mode == "unload" then
 		Paths.stop(c, "till", now, profile.waits, 0, 1)
-		round:say(nil, "Касса 0" .. c.lane .. "  /  " .. profile.name .. " ждёт.", "bell")
+		round:say(
+			nil,
+			"Касса 0" .. c.lane .. "  /  " .. profile.name .. " ждёт.",
+			"bell",
+			nil,
+			{ customer = c.id }
+		)
 	elseif c.mode == "till" then
 		leave(round, c, now, false)
 	elseif c.mode == "thanks" then
@@ -212,6 +218,14 @@ function Customers.talk(round, w, c, now)
 			table.insert(c.items, "cells")
 		end
 		round.s.helped += 1
+		if not round.s.clues.list then
+			round.s.clues.list = true
+			round:say(
+				nil,
+				"Эд оставил список. На обороте чужая подпись. Загляните в журнал.",
+				"paper"
+			)
+		end
 		c.greeting = "Список в кармане. Да, я проверил. Трижды."
 		choose(round, c, now)
 		round:dirty()

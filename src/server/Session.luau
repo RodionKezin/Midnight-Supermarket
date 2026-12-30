@@ -49,8 +49,8 @@ function Session:dirty()
 	self.revision += 1
 end
 
-function Session:say(to, text, tone, by)
-	table.insert(self.out, { to = to, text = text, tone = tone, by = by })
+function Session:say(to, text, tone, by, context)
+	table.insert(self.out, { to = to, text = text, tone = tone, by = by, context = context })
 end
 
 function Session:join(uid)

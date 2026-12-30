@@ -79,8 +79,10 @@ return function(root)
 		local part = root:part("Camera", V.new(0.85, 0.71, 1.44), pose * CF.new(0, 0, 0.92), "tile", M.Metal)
 		root:part("CCD", V.new(0.64, 0.56, 0.14), pose * CF.new(0, 0, 0.18), "coal")
 		root:part("REC", V.new(0.123, 0.08, 0.06), pose * CF.new(0.21, 0.15, 0.1), "BC4A3F", M.Neon)
-		local from=part.CFrame.Position
-  local mount=if index==4 then V.new(from.X,9.88,-40.1) else V.new(from.X,if index==1 then 9.88 else 11.49,from.Z)
-  root:rod("Bracket",from+V.new(0,0,.03),mount,.145,"iron")
+		local from = part.CFrame.Position
+		local mount = if index == 4
+			then V.new(from.X, 9.88, -40.1)
+			else V.new(from.X, if index == 1 then 9.88 else 11.49, from.Z)
+		root:rod("Bracket", from + V.new(0, 0, 0.03), mount, 0.145, "iron")
 	end
 end

@@ -36,7 +36,13 @@ local function mark(r, now)
 	end
 	e.examined = true
 	e.expires = math.max(e.expires, now + 28)
-	r:say(nil, eventText(e.key, "Что передать Мэй? Откройте рацию."), "radio")
+	r:say(
+		nil,
+		eventText(e.key, "Что передать Мэй? Откройте рацию."),
+		"radio",
+		nil,
+		{ incident = e.key }
+	)
 	r:dirty()
 end
 
@@ -60,7 +66,7 @@ function Mystery.update(r, now, busy)
 		resolve(r, now)
 	elseif not e.hinted and not e.examined and now >= e.at + 14 and busy < s.team then
 		e.hinted = true
-		r:say(nil, Story.events[e.key].hint, "radio", "ЭФИР  /  17")
+		r:say(nil, Story.events[e.key].hint, "radio", "ЭФИР  /  17", { incident = e.key, unread = true })
 	end
 end
 
@@ -121,6 +127,9 @@ local function feed(r, w, verb, arg, now)
 		end
 		if s.power then
 			return false, "Нет сигнала. Проверьте щит POWER."
+		end
+		if w.feed == 4 and s.erased then
+			return false, "Мэй размагнитила эту кассету."
 		end
 		if w.feed ~= 4 or not s.trace then
 			return false,
@@ -231,6 +240,10 @@ function Mystery.radio(r, w, verb, id, arg, now)
 	elseif verb == "evidence" and e and id == e.key and now < e.expires and e.examined then
 		if arg == "send" then
 			s.reported += 1
+			-- Recalling a face can help a passenger. A newspaper needs physical proof.
+			if e.key == "tape" then
+				s.erased = true
+			end
 			r:say(
 				nil,
 				"Принято. Удаляю оригинал. Никому не показывайте копии.",

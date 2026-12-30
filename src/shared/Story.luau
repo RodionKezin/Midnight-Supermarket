@@ -22,6 +22,10 @@ Story.weather = {
 	},
 }
 Story.documents = {
+	list = {
+		heading = "Список Эда  /  четверг",
+		text = "Батарейки. Мыло. Хлеб. Не забыть Рут.\n\nНа обороте записка с подписью Р. Холл. «Эд, если вы снова будете в городе, попросите на кассе мою копию. Водитель узнает почерк».",
+	},
 	board = {
 		heading = "Табель  /  6 ноября",
 		text = "23:47   Принять ключи.\n00:17   Рут Холл — подмена.\n\nВ графе «уход» нет места. Кто-то наклеивал поверх старой карточки новую. Много раз.",
@@ -164,15 +168,18 @@ Story.outcomes = {
 		close = "Часы щёлкают назад. За стеклом снова загораются фары. «Ночь до Сейлема, — говорит знакомый водитель. — Кофе у вас хоть свежий?»",
 	},
 }
+function Story.recognized(s)
+	return s.clues.ruth or s.clues.footage or s.clues.list
+end
 function Story.allowed(s, vote)
 	if vote == "seal" then
 		return true
 	end
 	if vote == "ride" then
-		return s.beacon and s.clues.stub and (s.clues.ruth or s.clues.footage)
+		return s.beacon and s.clues.stub and Story.recognized(s)
 	end
 	if vote == "copy" then
-		return s.clues.archive and (s.saved >= 1 or s.clues.footage)
+		return s.clues.archive and (s.saved >= 1 or (s.clues.footage and not s.erased))
 	end
 	return false
 end
@@ -180,8 +187,8 @@ function Story.path(s)
 	if not s.clues.stub then
 		return "Нужна копия с кассы 01"
 	end
-	if not (s.clues.ruth or s.clues.footage) then
-		return "Сохраните кадр 04 в CCTV или обслужите Рут"
+	if not Story.recognized(s) then
+		return "Кадр 04 в CCTV, чек Рут или список Эда"
 	end
 	if not s.beacon then
 		return "Зажгите 17 справа от входа"

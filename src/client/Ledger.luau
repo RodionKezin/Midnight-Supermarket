@@ -158,7 +158,8 @@ function Ledger.plan(ui, app)
 		app:go("radio")
 	end)
 end
-local order = { "board", "stub", "flyer", "archive", "photo", "phone", "basket", "stop", "footage", "ruth" }
+local order =
+	{ "board", "stub", "list", "flyer", "archive", "photo", "phone", "basket", "stop", "footage", "ruth" }
 function Ledger.index(ui, app)
 	local list = {}
 	local s = app.state
@@ -300,6 +301,7 @@ function Ledger.vote(ui, app)
 	)
 	local copy = if not s.clues.archive
 		then "Найдите папку в OFFICE"
+		elseif s.erased then "Мэй стёрла запись. Других копий нет."
 		else "Сохраните улику или кадр 04 в CCTV"
 	for i, option in
 		{

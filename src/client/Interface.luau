@@ -339,7 +339,7 @@ local function receipt(ui, app)
 	for i = 1, 57 do
 		frame(f, 17 + i * 4.32, 209, if i % 3 == 0 or i % 7 == 0 then 3 else 1, 19, "ink")
 	end
-	ui:button(f, 18, 242, 252, 44, Print.hint("Отдать чек", "E"), function()
+	ui:button(f, 18, 242, 252, 44, Print.hint("Убрать чек", "E"), function()
 		app:go("play")
 	end, "paper", Keys.E)
 	ui:reveal(f)
