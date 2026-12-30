@@ -2,8 +2,16 @@ local Z = game:GetService("ReplicatedStorage"):WaitForChild("Z")
 local app = require(script.Router).new(function(u, ...)
 	Z.Push:FireClient(u.player, ...)
 end)
-function app.arrive(_) end
-function app.depart(_) end
+require(script.Racing).install(app, function(u, ...)
+	Z.Frame:FireClient(u.player, ...)
+end)
+function app.arrive(u)
+	u.player:SetAttribute("ZLoaded", true)
+end
+function app.depart(u)
+	app.quit(u, true)
+end
 Z.Command.OnServerEvent:Connect(app.command)
 Z.Input.OnServerEvent:Connect(app.input)
+game:GetService("RunService").Heartbeat:Connect(app.advance)
 require(script.Sessions).run(app)

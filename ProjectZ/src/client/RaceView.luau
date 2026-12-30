@@ -1,0 +1,173 @@
+local Z = game:GetService("ReplicatedStorage").Z
+local Track = require(Z.Shared.Track)
+local Vehicle = require(Z.Shared.Vehicle)
+local Wire = require(Z.Shared.Wire)
+local G = require(Z.Shared.Geometry)
+local Circuit = require(script.Parent.Circuit)
+local Chassis = require(script.Parent.Chassis)
+local RaceView = {}
+local C, A, V = CFrame.new, CFrame.Angles, Vector3.new
+local origin = V(0, 3200, 0)
+local function pose(track, c)
+	local offset = c.x
+	if c.branch then
+		offset *= 1 - 0.68 * math.abs(Track.split(track, c.s) / track.config.split.width)
+	end
+	local falling = if c.fall > 0 then (1.15 - c.fall) ^ 2 * 35 else 0
+	return C(origin) * Track.frame(track, c.s, offset, c.h + c.bounce - falling + 0.13, c.branch)
+end
+local function camera(app, r, c, dt)
+	local settings = app.p.settings
+	local cam = workspace.CurrentCamera
+	local view = r.angle
+	local focus = pose(r.track, c)
+	local rear = if view == 1 then 17 elseif view == 2 then 25 else 10
+	local vertical = if view == 1 then 7.6 elseif view == 2 then 12 else 4.2
+	local dest = focus * C(0, 3, 0)
+	if c.fall > 0 then
+		dest = dest * C(0, (1.15 - c.fall) ^ 2 * 35, 0)
+	end
+	local preview = Track.position(r.track, c.s + 34, c.x, 3 + c.h * 0.4, c.branch) + origin
+	local heading = CFrame.lookAt(dest.Position, dest.Position:Lerp(preview, 0.66) + focus.LookVector * 17)
+	local eye = heading * C(-c.yaw * 2.2, vertical - 2, rear + c.v * 0.018)
+	local target = heading * C(0, -0.52, -11)
+	if c.finish and settings.cuts then
+		eye = dest * C(8, 1, -12)
+		target = dest * C(0, -1, 0)
+	elseif r.now < -2.65 and settings.cuts then
+		local alpha = math.clamp((-r.now - 2.65) / 2.4, 0, 1)
+		eye = dest * C(math.sin(alpha * 2.9) * 14, 4 + alpha * 6, math.cos(alpha * 2.9) * 18)
+		target = dest
+	elseif c.anim > 0 and settings.cuts then
+		eye = eye * C(math.sin(math.pi * math.min(c.anim, 1)) * 6, 1, -2)
+	end
+	local goal = CFrame.lookAt(eye.Position, target.Position)
+	if settings.shake and c.impact > 0 then
+		goal *= A(0.009 * math.sin(r.now * 85), 0, 0.021 * math.cos(r.now * 74))
+	end
+	local damping = 1 - math.exp(-dt * 15)
+	if not r.camera or (r.camera.Position - goal.Position).Magnitude > 60 then
+		r.camera = goal
+	end
+	r.camera = r.camera:Lerp(goal, damping)
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.CFrame = r.camera
+	cam.Focus = dest
+	local fov = 66 + math.min(12, c.v * 0.09) + (if c.boost > 0 then 6 else 0)
+	cam.FieldOfView += (fov - cam.FieldOfView) * damping
+end
+local function applyFrame(r, snapshot)
+	if snapshot.time <= r.last then
+		return
+	end
+	r.last = snapshot.time
+	r.now = snapshot.time
+	r.brokenMask = snapshot.broken
+	r.world.weather = if snapshot.weather == 1 then r.track.config.weather else "Clear"
+	for i, authority in snapshot.cars do
+		local car = r.cars[i]
+		local ds, dx = car.s - authority.s, car.x - authority.x
+		local shownS, shownX = car.shownS, car.shownX
+		for k, v in authority do
+			car[k] = v
+		end
+		car.shownS = if math.abs(ds) < 30 then shownS else car.s
+		car.shownX = if math.abs(dx) < 12 then shownX else car.x
+	end
+end
+local function smooth(r, c, i, dt)
+	local alpha = 1 - math.exp(-dt * (if i == r.index then 19 else 12))
+	local oldS, oldX = c.s, c.x
+	if r.now >= 0 and r.now - r.last < 0.32 and not c.finish and not c.out then
+		if i == r.index then
+			Vehicle.step(r.track, c, dt, r.now, r.world)
+		elseif c.fall <= 0 then
+			c.s += c.v * dt * math.cos(c.yaw)
+			c.x += c.side * dt
+			if c.h > 0 then
+				c.vy -= 74 * dt
+				c.h = math.max(0, c.h + c.vy * dt)
+			end
+		end
+	end
+	c.shownS += (c.s - oldS) + (oldS - c.shownS) * alpha
+	c.shownX += (c.x - oldX) + (oldX - c.shownX) * alpha
+end
+function RaceView.install(app)
+	function app.closeRace()
+		if not app.race then
+			return
+		end
+		app.race.model:Destroy()
+		app.race = nil
+		app.clearInput()
+	end
+	function app.events.Start(spec, index)
+		app.closeRace()
+		local track = Track.get(spec.course)
+		local model = G.group(workspace, "ZCircuit")
+		local r = {
+			spec = spec,
+			model = model,
+			index = index,
+			view = math.max(index, 1),
+			track = track,
+			angle = 1,
+			cars = {},
+			rigs = {},
+			now = -spec.countdown,
+			last = -math.huge,
+			brokenMask = 0,
+			inputTime = 0,
+			world = { broken = {}, normal = spec.mode == "Ranked", weather = "Clear" },
+		}
+		app.race = r
+		for i, entry in spec.entries do
+			local car = Vehicle.create(entry, i)
+			car.shownS, car.shownX = car.s, car.x
+			r.cars[i] = car
+			r.rigs[i] = Chassis.create(model, entry, pose(track, car), { detail = i == index })
+		end
+		r.circuit = Circuit.build(model, track, origin, app.p.settings.quality)
+		app.draw()
+	end
+	Z:WaitForChild("Frame").OnClientEvent:Connect(function(id, bytes)
+		local r = app.race
+		if not r or id ~= r.spec.id then
+			return
+		end
+		local decoded = Wire.decode(bytes, #r.cars)
+		if decoded then
+			applyFrame(r, decoded)
+		end
+	end)
+	function app.raceStep(dt)
+		local r = app.race
+		dt = math.min(0.08, dt)
+		r.now += dt
+		if r.index > 0 then
+			r.cars[r.index].driver = app.axes(r, dt)
+		end
+		local c = r.cars[r.view]
+		for i, car in r.cars do
+			smooth(r, car, i, dt)
+			local s, x = car.s, car.x
+			car.s, car.x = car.shownS, car.shownX
+			local cf = pose(r.track, car) * A(0, -car.yaw, 0) * A(car.pitch, 0, car.roll)
+			if car.trick and car.h > 0 then
+				cf *= A(0, math.pi * 2 * math.clamp((car.air - (car.trickAt or 0.15)) / 0.56, 0, 1), 0)
+			end
+			local nearby = math.abs(car.s - c.s) < 120
+			Chassis.pose(r.rigs[i], cf, car, r.now, nearby)
+			if i == r.view then
+				camera(app, r, car, dt)
+			end
+			car.s, car.x = s, x
+		end
+		Circuit.update(r.circuit, r.now, r.brokenMask, c.lap)
+		if app.raceHUD then
+			app.raceHUD(r, c)
+		end
+	end
+end
+return RaceView

@@ -7,13 +7,18 @@ function app.send(name, ...)
 	seq += 1
 	cmd:FireServer(seq, name, ...)
 end
-function app.events.Sync(p, state, mock)
-	app.p, app.state, app.mock = p, state, mock
-end
+require(script:WaitForChild("Input")).install(app)
+require(script:WaitForChild("RaceView")).install(app)
+require(script:WaitForChild("Pages")).install(app)
 push.OnClientEvent:Connect(function(name, ...)
 	local handler = app.events[name]
 	if handler then
 		handler(...)
+	end
+end)
+game:GetService("RunService"):BindToRenderStep("Legends", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	if app.race then
+		app.raceStep(dt)
 	end
 end)
 while not app.p do

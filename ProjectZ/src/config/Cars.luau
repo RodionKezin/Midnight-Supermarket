@@ -1,0 +1,36 @@
+-- Axle width, engine tune and bodywork are fixed homologation parameters.
+return {
+	Arrow = {
+		name = "Стрела",
+		body = "spear",
+		speed = 98,
+		drive = 41,
+		turn = 1.02,
+		grip = 0.98,
+		weight = 1,
+		engine = 1,
+		paint = "E45330",
+	},
+	Glacier = {
+		name = "Айсберг",
+		body = "rally",
+		speed = 95,
+		drive = 39,
+		turn = 1.11,
+		grip = 1.13,
+		weight = 1.12,
+		engine = 0.87,
+		paint = "3988C6",
+	},
+	Flash = {
+		name = "Разряд",
+		body = "jet",
+		speed = 103,
+		drive = 38,
+		turn = 0.99,
+		grip = 1.02,
+		weight = 0.94,
+		engine = 1.14,
+		paint = "F4BA36",
+	},
+}
