@@ -1,6 +1,7 @@
 -- Original sound effects, no sample library. The same deterministic source
 -- supplies both the optional Studio monitor and the offline WAV exporter.
 local Score = require(if script then script.Parent.Score else "./Score")
+local read, write = buffer.readf32, buffer.writef32
 local PCM = { rate = 48000 }
 -- seconds, mix bus, trim at source, optional loop
 PCM.spec = {
@@ -58,14 +59,15 @@ PCM.order = {
 	"overnight",
 }
 -- Keep the seed order above stable. Load interactive sounds before long beds.
-PCM.priority = { "scan", "key", "punch", "tray", "drawer", "approved", "reject", "receipt" }
+PCM.priority = { "scan", "key", "punch", "tray", "drawer", "approved", "reject", "receipt", "overnight" }
 for _, key in PCM.order do
 	if not table.find(PCM.priority, key) then
 		table.insert(PCM.priority, key)
 	end
 end
-local tau = math.pi * 2
-local sin, exp = math.sin, math.exp
+local min, max, clamp, abs = math.min, math.max, math.clamp, math.abs
+local sin, exp, cos, pi = math.sin, math.exp, math.cos, math.pi
+local tau = pi * 2
 local function strike(t, width)
 	return if t >= 0 and t < width * 9 then exp(-t / width) else 0
 end
@@ -106,13 +108,13 @@ local function waveform(key)
 			return ((low * 2.56 + mid * 0.27 + air * 0.054) * (0.23 + pass) + pass * 0.058 * engine)
 		elseif key == "chiller" then
 			local rotor = sin(t * 59.93 * tau) + 0.58 * pulse(t, 120) + 0.18 * pulse(t, 238.52)
-			return 0.147 * rotor + mid * 0.22 + bass * 0.69 + 0.038 * sin(3891 * t + 4 * math.sin(t * 5.5))
+			return 0.147 * rotor + mid * 0.22 + bass * 0.69 + 0.038 * sin(3891 * t + 4 * sin(t * 5.5))
 		elseif key == "vents" then
 			return (mid * 0.48 + low * 1.52) * (0.95 + 0.062 * pulse(t, 22))
 				+ 0.068 * pulse(t, 86)
 				+ 0.026 * pulse(t, 172)
 		elseif key == "scan" then
-			local gate = math.clamp((t - 0.018) * 370, 0, 1) * exp(-math.max(0, t - 0.118) * 55)
+			local gate = clamp((t - 0.018) * 370, 0, 1) * exp(-max(0, t - 0.118) * 55)
 			return strike(t, 0.014) * (mid + 0.4 * hiss)
 				+ gate * (0.45 * pulse(t, 1580) + 0.094 * pulse(t, 3160) + 0.041 * pulse(t, 4740))
 				+ 0.38 * strike(t - 0.157, 0.024) * (low * 3 + mid)
@@ -120,7 +122,7 @@ local function waveform(key)
 			return 0.48 * strike(t, 0.083) * (mid + hiss)
 				+ strike(t - 0.106, 0.048) * (low * 3.2 + 0.3 * pulse(t, 132))
 		elseif key == "drawer" then
-			local slide = math.max(0, math.sin(t * 6.1))
+			local slide = max(0, sin(t * 6.1))
 			local stop = strike(t - 0.448, 0.048) + strike(t - 0.531, 0.024)
 			local coins = strike(t - 0.46, 0.12) * (pulse(t, 3151) + pulse(t, 2387))
 			return (strike(t, 0.028) + stop) * (mid + low * 4 + 0.25 * pulse(t, 112))
@@ -157,10 +159,10 @@ local function waveform(key)
 			return (1.92 * bass + 0.77 * mid + 0.17 * hiss) * (0.25 + 0.42 * sin(47 * t) ^ 2)
 				+ strike(t - 0.39, 0.058) * (low * 3 + 0.21 * pulse(t, 94))
 		elseif key == "mop" then
-			local swish = sin(t * math.pi / duration)
+			local swish = sin(t * pi / duration)
 			return swish * (mid * 0.45 + hiss * 0.24) + swish ^ 7 * 0.04 * sin(t * 5825 + 24 * sin(19 * t))
 		elseif key == "door" then
-			local slide = sin(t * math.pi / duration)
+			local slide = sin(t * pi / duration)
 			return slide * (mid * 0.72 + low + hiss * 0.12 + 0.081 * pulse(t, 219) + 0.044 * pulse(t, 394))
 				+ (strike(t, 0.054) + strike(t - 1.067, 0.049)) * (0.81 * mid + low * 2.6)
 		elseif key == "dispatch" then
@@ -177,7 +179,7 @@ local function waveform(key)
 			return (if t < 0.765 then bell else strike(t - 0.765, 0.15))
 				* (pulse(t, 933) + 0.41 * pulse(t, 1727) + 0.27 * pulse(t, 2451))
 		elseif key == "vhs" then
-			local sweep = sin(t * math.pi / duration)
+			local sweep = sin(t * pi / duration)
 			return sweep * (mid * 0.21 + 0.088 * sin(tau * (274 * t + 242 * t * t)) + 0.04 * pulse(t, 573))
 				+ strike(t - 1.18, 0.074) * mid * 1.5
 		elseif key == "punch" then
@@ -193,10 +195,10 @@ local function waveform(key)
 	end
 	return nextSample
 end
-function PCM.render(key, pause)
+function PCM.render(key, pause, publish)
 	local spec = assert(PCM.spec[key])
 	if key == "overnight" then
-		return Score.render(PCM.rate, pause)
+		return Score.render(PCM.rate, pause, publish)
 	end
 	local frames = math.round(PCM.rate * spec[1])
 	local loop = spec[4]
@@ -208,22 +210,22 @@ function PCM.render(key, pause)
 		local t = i / PCM.rate
 		local value = sample(t, spec[1])
 		if loop and i >= frames then
-			local theta = (i - frames) / overlap * math.pi * 0.5
-			value = value * math.cos(theta) + buffer.readf32(data, (i - frames) * 4) * math.sin(theta)
+			local theta = (i - frames) / overlap * pi * 0.5
+			value = value * cos(theta) + read(data, (i - frames) * 4) * sin(theta)
 		elseif not loop then
-			value *= math.min(1, t * 450, (spec[1] - t) * 24)
+			value *= min(1, t * 450, (spec[1] - t) * 24)
 		end
-		peak = math.max(peak, math.abs(value))
-		buffer.writef32(data, (i % frames) * 4, value)
-		if pause and i % 12288 == 12287 then
+		peak = max(peak, abs(value))
+		write(data, (i % frames) * 4, value)
+		if pause and i % 1024 == 1023 then
 			pause()
 		end
 	end
 	assert(peak > 0.01, "empty effect")
 	local gain = 0.69 / peak
 	for i = 0, frames - 1 do
-		buffer.writef32(data, i * 4, buffer.readf32(data, i * 4) * gain)
-		if pause and i % 65536 == 65535 then
+		write(data, i * 4, read(data, i * 4) * gain)
+		if pause and i % 8192 == 8191 then
 			pause()
 		end
 	end

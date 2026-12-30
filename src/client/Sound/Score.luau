@@ -1,5 +1,6 @@
 -- "Overnight Transfer" · an original 16-bar store tape, 80 bpm.
 -- Both the Studio renderer and the small built-in instrument read this score.
+local read, write = buffer.readf32, buffer.writef32
 local Score = { seconds = 48, events = {} }
 local beat = 0.75
 -- Bass, pickup, electric piano voicing, then pairs of beat / vibraphone note.
@@ -56,6 +57,7 @@ end)
 
 local roots = { bass = 36, keys = 58, vibe = 68, brush = 60 }
 local lengths = { bass = 2.3, keys = 3.9, vibe = 3.25, brush = 0.335 }
+local floor, min, tanh = math.floor, math.min, math.tanh
 local tau, sin, exp = math.pi * 2, math.sin, math.exp
 
 -- Record four patches once, then resample at each note's pitch. The slight
@@ -90,20 +92,26 @@ local function patch(voice, rate, pause)
 			low += (white - low) * 0.43
 			sample = (white - low) * exp(-23 * t) * (1 - exp(-350 * t))
 		end
-		buffer.writef32(src, index * 4, sample * math.min(1, (frames - index) / 1600))
-		if pause and index % 12288 == 12287 then
+		write(src, index * 4, sample * min(1, (frames - index) / 1600))
+		if pause and index % 1024 == 1023 then
 			pause()
 		end
 	end
 	return src
 end
 
-function Score.render(rate, pause)
+-- Print the tape in playback order. A listener can switch over as soon as
+-- the playhead has enough music ahead of it. Render the few notes that ring
+-- across the join first, including those needed by the longest delay tap.
+function Score.render(rate, pause, publish)
 	local length = math.round(Score.seconds * rate)
 	local track = buffer.create(length * 4)
+	local master = buffer.create(length * 4)
+	local short = math.round(rate * 0.071)
+	local long = math.round(rate * beat * 0.75)
 	local bank = {}
 	local work = 0
-	for _, n in Score.events do
+	local function record(n)
 		local src = bank[n.voice] or patch(n.voice, rate, pause)
 		bank[n.voice] = src
 		local step = 2 ^ ((n.key - roots[n.voice]) / 12)
@@ -111,37 +119,60 @@ function Score.render(rate, pause)
 		local source = 0
 		local limit = buffer.len(src) / 4 - 1
 		while source < limit do
-			local whole = math.floor(source)
-			local a = buffer.readf32(src, whole * 4)
-			local b = buffer.readf32(src, whole * 4 + 4)
+			local whole = floor(source)
+			local a = read(src, whole * 4)
+			local b = read(src, whole * 4 + 4)
 			local value = a + (source - whole) * (b - a)
-			buffer.writef32(track, index, buffer.readf32(track, index) + n.level * value)
+			write(track, index, read(track, index) + n.level * value)
 			source += step
 			index += 4
 			if index == length * 4 then
 				index = 0
 			end
 			work += 1
-			if pause and work >= 24576 then
+			if pause and work >= 4096 then
 				work = 0
 				pause()
 			end
 		end
 	end
-	-- Wrap delayed taps across the splice so the tail of bar 16 survives.
-	local master = buffer.create(length * 4)
-	local short = math.round(rate * 0.071)
-	local long = math.round(rate * beat * 0.75)
-	for i = 0, length - 1 do
-		local x = buffer.readf32(track, i * 4)
-			+ 0.13 * buffer.readf32(track, (i - short) % length * 4)
-			+ 0.168 * buffer.readf32(track, (i - long) % length * 4)
-			+ 0.067 * buffer.readf32(track, (i - 2 * long) % length * 4)
-		buffer.writef32(master, i * 4, 0.69 * math.tanh(1.48 * x))
-		if pause and i % 24576 == 24575 then
-			pause()
+	local printed = 0
+	local function finish(stop)
+		for i = printed, stop - 1 do
+			local x = read(track, i * 4)
+				+ 0.13 * read(track, (i - short) % length * 4)
+				+ 0.168 * read(track, (i - long) % length * 4)
+				+ 0.067 * read(track, (i - 2 * long) % length * 4)
+			write(master, i * 4, 0.69 * tanh(1.48 * x))
+			if pause and i % 4096 == 4095 then
+				pause()
+			end
+		end
+		printed = stop
+		if publish then
+			publish(master, printed)
 		end
 	end
+	local tail = {}
+	if publish then
+		for _, n in Score.events do
+			local span = math.ceil(math.round(lengths[n.voice] * rate) * 2 ^ ((roots[n.voice] - n.key) / 12))
+			if math.round(n.at * rate) + span >= length - 2 * long - 1 then
+				record(n)
+				tail[n] = true
+			end
+		end
+	end
+	for _, n in Score.events do
+		local start = math.round(n.at * rate)
+		if publish and start - printed >= rate / 4 then
+			finish(start)
+		end
+		if not tail[n] then
+			record(n)
+		end
+	end
+	finish(length)
 	return master
 end
 

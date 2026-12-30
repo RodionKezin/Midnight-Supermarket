@@ -85,6 +85,12 @@ function Monitor.start(folder, assets)
 				assert(active, "Studio monitor stopped")
 			end
 		end
+		local function music(data, frames)
+			if not mixer.bank.overnight then
+				mixer:load("overnight", data, true)
+			end
+			mixer.printed = frames
+		end
 		for _, key in PCM.priority do
 			if not active then
 				return
@@ -92,12 +98,12 @@ function Monitor.start(folder, assets)
 			if assets[key] then
 				continue
 			end
-			local success, data = pcall(PCM.render, key, pause)
+			local success, data = pcall(PCM.render, key, pause, music)
 			if not success then
 				stop()
 				return
 			end
-			if active then
+			if active and not mixer.bank[key] then
 				mixer:load(key, data, PCM.spec[key][4])
 			end
 		end

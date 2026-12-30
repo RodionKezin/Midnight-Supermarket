@@ -85,6 +85,24 @@ for i = 1, 4 do
 	pump(1 / 60)
 end
 assert(out:route("scan") == "studio" and out:route("overnight") == "studio")
+local complete = out.studio.printed
+assert(complete == PCM.rate * PCM.spec.overnight[1])
+out.studio.printed = PCM.rate
+assert(out:route("overnight") == "house")
+out:volume("overnight", 0.4)
+out:step(0.5)
+out.studio.printed = PCM.rate * 2
+out:volume("overnight", 0.4)
+local tape = out.studio.loops.overnight
+assert(out:route("overnight") == "studio" and tape.index == 0.5 * PCM.rate * 4)
+tape.index = math.floor(1.8 * PCM.rate) * 4
+assert(out:route("overnight") == "house", "music caught up with synthesis")
+out:volume("overnight", 0.4)
+assert(tape.target == 0 and out.house.group.Volume > 0)
+out.studio.printed = complete
+out:volume("overnight", 0)
+assert(tape.index == 0.5 * PCM.rate * 4)
+table.clear(plays)
 out:play("scan", 0.45)
 for i = 1, 20 do
 	pump(1 / 60)
@@ -102,7 +120,12 @@ assert(out:route("scan") == "house" and out.studio.loops.overnight.target == 0)
 for _ = 1, 30 do
 	out:step(0.02)
 end
-assert(table.find(plays, "Piano"))
+-- The handoff kept the half-second cursor. The next note falls at 1.3125.
+assert(not table.find(plays, "Piano"), "music restarted at the beginning")
+for _ = 1, 11 do
+	out:step(0.02)
+end
+assert(table.find(plays, "Piano"), "missed the next piano note")
 out:volume("overnight", 0)
 assert(out.house.group.Volume == 0)
 app.options.basic = false
@@ -143,5 +166,5 @@ app.options.basic = true
 out:play("scan", 0.25)
 assert(#ring == 1 and plays[#plays] == "tone")
 print(
-	"OK · Studio warmup, PCM stream, stall recovery, manual override, unloaded ID and built-in score/effects"
+	"OK · Studio warmup, partial music handoff, PCM stream, stall recovery, manual override, unloaded ID and built-in score/effects"
 )

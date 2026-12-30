@@ -58,6 +58,17 @@ function Output:route(key)
 		end
 		local mixer = self.studio
 		if mixer and mixer.ready and mixer.bank[key] then
+			if key == "overnight" and mixer.printed and mixer.printed * 4 < buffer.len(mixer.bank[key]) then
+				local at = if self.last[key] == "studio"
+					then mixer.loops[key].index / 4
+					else self.house.clock * PCM.rate
+				-- Rejoin only with headroom. If synthesis falls behind, the built-in
+				-- instrument plays the same bars until more audio is available.
+				local lead = if self.last[key] == "studio" then 0.3 else 1.25
+				if mixer.printed < at + lead * PCM.rate then
+					return "house"
+				end
+			end
 			return "studio"
 		end
 	end

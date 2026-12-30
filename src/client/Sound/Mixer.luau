@@ -1,4 +1,6 @@
 -- Mono, 48 kHz. Each loop retains its phase as the listener moves through a door.
+local read, write = buffer.readf32, buffer.writef32
+local clamp = math.clamp
 local Mixer = {}
 Mixer.__index = Mixer
 function Mixer.new()
@@ -36,7 +38,7 @@ local function mix(channel, output, frames, looped)
 	end
 	for dest = 0, frames * 4 - 4, 4 do
 		gain += change
-		buffer.writef32(output, dest, buffer.readf32(output, dest) + gain * buffer.readf32(src, index))
+		write(output, dest, read(output, dest) + gain * read(src, index))
 		index += 4
 		if index >= size then
 			if not looped then
@@ -59,8 +61,8 @@ function Mixer:render(frames)
 		end
 	end
 	for i = 0, frames * 4 - 4, 4 do
-		local sample = buffer.readf32(output, i)
-		buffer.writef32(output, i, math.clamp(sample, -0.89, 0.89))
+		local sample = read(output, i)
+		write(output, i, clamp(sample, -0.89, 0.89))
 	end
 	return output
 end

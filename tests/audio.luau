@@ -71,3 +71,24 @@ print(
 		peak
 	)
 )
+
+-- A short-rate reference keeps this test fast. Every frame has to match
+-- the final loop at the time it is handed off, including delayed tails.
+local Score = require("../src/client/Sound/Score")
+local rate = 4000
+local complete = Score.render(rate)
+local ready, blocks = 0, 0
+Score.render(rate, nil, function(partial, count)
+	assert(count > ready)
+	for frame = ready, count - 1 do
+		local off = frame * 4
+		assert(
+			math.abs(buffer.readf32(complete, off) - buffer.readf32(partial, off)) < 0.000001,
+			"premature music block at " .. frame
+		)
+	end
+	ready = count
+	blocks += 1
+end)
+assert(ready == Score.seconds * rate and blocks > 16)
+print("OK ·", blocks, "progressive score blocks agree with the full reference, including the loop boundary")
