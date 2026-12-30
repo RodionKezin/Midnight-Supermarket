@@ -2,7 +2,8 @@ local Z = game:GetService("ReplicatedStorage").Z
 local Courses = require(Z.Config.Courses)
 local K = require(script.Parent.Kit)
 local Dash = require(script.Parent.Dash)
-local Pages = {}
+local Front = require(script.Parent.Front)
+local Pages = table.clone(Front)
 function Pages.sheet(app, root, title, eyebrow, width)
 	local w = math.min(app.w - 36, width or 534)
 	local y = if app.vertical then app.h - 674 else 30
@@ -13,38 +14,6 @@ function Pages.sheet(app, root, title, eyebrow, width)
 	K.text(panel, 27, 52, w - 54, 63, title, 43, K.milk, K.heavy)
 	K.box(panel, 26, 120, w - 52, 2, K.grey, 0.54)
 	return panel, w
-end
-function Pages.Menu(app, root)
-	local w = if app.vertical then 720 else 545
-	local board = K.box(root, 20, app.h - 628, w, 594, K.ink, 0.045)
-	K.flag(board, 34, 25, 10, K.gold)
-	K.text(board, 100, 19, w - 119, 40, "MONSTER KART", 23, K.paper, K.heavy)
-	K.text(board, 28, 55, w - 55, 98, "Z LEGENDS", 78, K.gold, K.heavy)
-	K.stripe(board, w - 64, 18, 47, K.orange)
-	local function mode(which)
-		app.send("Mode", which)
-	end
-	local active = app.p.beast ~= ""
-	K.button(board, 26, 172, w - 52, 71, "STORY MODE", function()
-		mode("Story")
-	end, "prime", "01")
-	K.button(board, 26, 250, w - 52, 71, "ONLINE MODE", function()
-		mode("Online")
-	end, "line", "02")
-	if active then
-		K.button(board, 26, 328, w - 52, 62, "CONTINUE", function()
-			mode(app.p.lastMode)
-		end, "line", "03")
-	end
-end
-function Pages.Starter(app, root)
-	local panel, w =
-		Pages.sheet(app, root, "Первая связь", "СТАРТ   /   ВЫБОР НАПАРНИКА")
-	for i, name in { "Ignis", "Cryon", "Voltar" } do
-		K.button(panel, 23, 136 + (i - 1) * 94, w - 46, 84, string.upper(name), function()
-			app.send("Starter", name)
-		end, "line", "0" .. i)
-	end
 end
 function Pages.Story(app, root)
 	local panel, w = Pages.sheet(
@@ -97,7 +66,25 @@ function Pages.Results(app, root)
 	end, "prime")
 end
 function Pages.install(app)
+	function app.sheet(...)
+		return Pages.sheet(app, ...)
+	end
 	K.connect(app)
+	function app.open(page)
+		app.page = page
+		app.modal = true
+		app.pick = 1
+		app.form = 1
+		app.draw()
+	end
+	function app.back()
+		app.page, app.modal, app.rebind = nil, nil, nil
+		app.previewLook, app.previewCar = nil, nil
+		if app.stage3 then
+			app.stage3.zoom = 1
+		end
+		app.draw()
+	end
 	function app.draw()
 		if app.content then
 			app.content:Destroy()
@@ -110,14 +97,17 @@ function Pages.install(app)
 			K.text(root, 0, app.h / 2 - 55, app.w, 110, "Z   /   LEGENDS", 52, K.gold, K.heavy, "center")
 			return
 		end
-		local render = Pages[app.page or app.state]
+		local render = Pages[if app.intro then "Intro" else app.page or app.state]
 		if app.state == "Race" or app.state == "Watch" then
 			Dash.draw(app, root)
 		elseif render then
 			render(app, root)
+			local entry, form = Front.preview(app)
+			app.show(entry, form)
 		end
 	end
 	function app.events.Results(id, rows, index, mode, course)
+		app.cue("finish")
 		app.results = { id = id, rows = rows, index = index, mode = mode, course = course }
 		app.draw()
 	end
@@ -125,7 +115,12 @@ function Pages.install(app)
 		local changed = app.state ~= state
 		app.p, app.state, app.mock = p, state, mock
 		if changed then
-			app.page, app.modal, app.results = nil, nil, nil
+			app.page, app.modal, app.results, app.rebind = nil, nil, nil, nil
+			app.pick, app.form = 1, 1
+			app.intro = if state == "Starter" and p.settings.cuts then 1 else nil
+			if state == "Race" or state == "Watch" then
+				app.clearStage()
+			end
 			if state ~= "Race" and state ~= "Watch" then
 				app.closeRace()
 			end

@@ -1,0 +1,63 @@
+return function(_, test)
+	local D = require("./Display")()
+	local app, T, click = D.app, D.T, D.click
+	local Data = T.use(T.S.Profile)
+	local p = Data.fresh()
+	test("load, intro, choice and settings", function()
+		app.events.Sync(p, "Menu", true)
+		assert(app.stage3 and #app.stage3.runners >= 2)
+		app.stageStep(1 / 60)
+		click("STORY MODE")
+		D.flush()
+		assert(D.calls[1][1] == "Mode" and D.calls[1][2] == "Story")
+		app.events.Sync(p, "Starter", true)
+		click("Далее")
+		app.stageStep(0.1)
+		click("Пропустить")
+		click("›")
+		click("Z")
+		assert(app.stage3.form == 4 and app.stage3.car.entry.beast == "Cryon")
+		click("Выбрать   /   Крион")
+		assert(D.calls[2][1] == "Starter" and D.calls[2][2] == "Cryon")
+		Data.starter(p, "Cryon")
+		app.events.Sync(p, "Menu", true)
+		for _, title in { "SETTINGS", "CREDITS", "PROFILE", "MONSTER COLLECTION" } do
+			click(title)
+			if title == "SETTINGS" then
+				click("Пилот")
+				click("Клавиши")
+				click("Мир и звук")
+				click("+")
+				assert(D.calls[#D.calls][1] == "Setting")
+			end
+			click("Назад")
+		end
+	end)
+	test("landscape and portrait dashboards", function()
+		app.events.Sync(p, "Race", true)
+		local entry = T.use(T.Z.Shared.Pilots).entry(1, 1)
+		local spec =
+			{ id = 22, entries = { entry }, laps = 2, mode = "Tutorial", course = "Crown", countdown = 4 }
+		app.events.Start(spec, 1)
+		app.raceStep(0.016)
+		app.vertical = true
+		app.touchScreen = true
+		app.w, app.h = 760, 1230
+		app.draw()
+		app.raceStep(0.016)
+		assert(app.content:FindFirstChild("Газ", true))
+		local w = T.use(T.Z.Shared.Race).create(spec)
+		w.now = 16
+		w.cars[1].form = 4
+		local bytes = T.use(T.Z.Shared.Wire).encode(w)
+		T.Z.Frame.OnClientEvent:fire(22, bytes)
+		app.raceStep(0.016)
+		assert(app.race.rigs[1].form == 4)
+		click("Выйти")
+		assert(D.calls[#D.calls][1] == "Leave")
+		app.events.Sync(p, "Results", true)
+		app.events.Results(22, { { name = "Pilot", index = 1, finish = 21 } }, 1, "Cup", "Crown")
+		click("Вернуться")
+		assert(not app.race)
+	end)
+end

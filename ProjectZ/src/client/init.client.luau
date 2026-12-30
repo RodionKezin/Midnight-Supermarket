@@ -10,6 +10,8 @@ end
 require(script:WaitForChild("Input")).install(app)
 require(script:WaitForChild("RaceView")).install(app)
 require(script:WaitForChild("Audio")).install(app)
+require(script:WaitForChild("Effects")).install(app)
+require(script:WaitForChild("Stage")).install(app)
 require(script:WaitForChild("Pages")).install(app)
 push.OnClientEvent:Connect(function(name, ...)
 	local handler = app.events[name]
@@ -20,7 +22,10 @@ end)
 game:GetService("RunService"):BindToRenderStep("Legends", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	if app.race then
 		app.raceStep(dt)
+	elseif app.stage3 then
+		app.stageStep(dt)
 	end
+	app.effects(dt)
 end)
 while not app.p do
 	app.send("Hello", Rules.Protocol)

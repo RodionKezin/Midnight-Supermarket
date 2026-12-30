@@ -1,0 +1,136 @@
+local UIS = game:GetService("UserInputService")
+local Z = game:GetService("ReplicatedStorage").Z
+local Vehicle = require(Z.Shared.Vehicle)
+local Morph = require(script.Parent.Morph)
+local Arena = require(script.Parent.Arena)
+local Stage = {}
+local C, A = CFrame.new, CFrame.Angles
+local function camera(app, scene, dt)
+	local origin = scene.base
+	local t = scene.time
+	local cam = workspace.CurrentCamera
+	local fov = if app.vertical then 49 else 39
+	local ar = cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y)
+	local cf
+	local mode = app.fly
+	if app.intro then
+		mode = ({ "Kingdom", "Online", "Champion" })[app.intro]
+	end
+	if mode == "Story" or mode == "Kingdom" then
+		cf = CFrame.lookAt(
+			(origin * C(61 + math.sin(t * 0.42) * 26, 54, 39)).Position,
+			(origin * C(154, 54, 175)).Position
+		)
+	elseif mode == "Online" then
+		cf = CFrame.lookAt((origin * A(0, t * 0.38, 0) * C(0, 81, 116)).Position, (origin * C(0, 6, 0)).Position)
+	elseif mode == "Champion" then
+		cf = Arena.ringFrame(1.51 + t * 0.827, 68.1) * C(5, 3.5, -10) * A(-0.13, 0.41, 0) * A(0, math.pi, 0)
+	elseif app.state == "Results" and not app.page then
+		cf = CFrame.lookAt((origin * C(3 * math.sin(t * 0.35), 7, -32)).Position, (origin * C(6, 3, 0)).Position)
+	else
+		local angle = math.sin(t * 0.29) * 0.2
+		local radius = (if app.vertical then 23 else 17.6) * scene.zoom
+		local eye = origin * A(0, angle, 0) * C(0, 5.65 + math.sin(t * 0.58) * 0.42, -radius)
+		local center = origin * C(0, if scene.form == 4 then 3.58 else 2.1, 0)
+		local yaw = if app.vertical then 0 else math.atan(0.425 * ar * math.tan(math.rad(fov / 2)))
+		cf = CFrame.lookAt(eye.Position, center.Position) * A(if app.vertical then -0.192 else 0, yaw, 0)
+	end
+	local alpha = if app.p.settings.cuts then 1 - math.exp(-dt * 6) else 1
+	scene.camera = if scene.camera then scene.camera:Lerp(cf, alpha) else cf
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.CFrame = scene.camera
+	cam.Focus = scene.camera * C(0, 0, -18)
+	cam.FieldOfView = fov
+end
+function Stage.install(app)
+	function app.clearStage()
+		if app.stage3 then
+			app.stage3.model:Destroy()
+			app.stage3 = nil
+		end
+	end
+	function app.show(entry, form, options, signature)
+		if app.race then
+			return
+		end
+		local quality = app.p.settings.quality
+		if app.stage3 and app.stage3.quality ~= quality then
+			app.clearStage()
+		end
+		if not app.stage3 then
+			local s = Arena.build(workspace, quality)
+			s.yaw, s.zoom, s.time, s.quality = -0.51, 1, 0, quality
+			app.stage3 = s
+		end
+		local s = app.stage3
+		local key = entry.beast .. entry.car .. form .. (signature or "")
+		if key ~= s.key then
+			if s.hero then
+				s.hero.model:Destroy()
+			end
+			s.car = Vehicle.create(entry, 1)
+			s.car.form = form
+			s.car.anim = if s.form and s.form ~= form and app.p.settings.cuts then 1 else 0
+			s.hero = Morph.create(s.model, entry, s.base, form, true, options)
+			s.form = form
+			s.key = key
+		end
+		s.model.Parent = workspace
+	end
+	function app.stageStep(dt)
+		local s = app.stage3
+		if not s or not s.model.Parent then
+			return
+		end
+		s.time += dt
+		if not s.grab and app.p.settings.cuts then
+			s.yaw += dt * 0.068
+		end
+		s.car.anim = math.max(0, s.car.anim - dt * 1.51)
+		local pose = s.base * A(0, s.yaw, 0)
+		Morph.pose(s.hero, pose, s.car, s.time, true)
+		if (s.last or -1) + 1 / 24 < s.time then
+			Arena.animate(s, s.time)
+			s.last = s.time
+		end
+		camera(app, s, dt)
+	end
+	function app.zoom(amount)
+		local s = app.stage3
+		if s then
+			s.zoom = math.clamp(s.zoom + amount, 0.71, 1.43)
+		end
+	end
+	UIS.InputBegan:Connect(function(io, processed)
+		if processed or app.race then
+			return
+		end
+		local t = io.UserInputType
+		if app.stage3 and (t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch) then
+			app.stage3.grab = io
+			app.stage3.lastX = io.Position.X
+		end
+	end)
+	UIS.InputEnded:Connect(function(io)
+		if app.stage3 and app.stage3.grab == io then
+			app.stage3.grab = nil
+		end
+	end)
+	UIS.InputChanged:Connect(function(io)
+		local s = app.stage3
+		if not s or app.race then
+			return
+		end
+		local kind = io.UserInputType
+		if kind == Enum.UserInputType.MouseWheel then
+			app.zoom(-io.Position.Z * 0.12)
+		elseif io.KeyCode == Enum.KeyCode.Thumbstick2 then
+			s.yaw += io.Position.X * 0.12
+			app.zoom(io.Position.Y * 0.016)
+		elseif s.grab and (io == s.grab or kind == Enum.UserInputType.MouseMovement) then
+			s.yaw += (io.Position.X - s.lastX) * 0.011
+			s.lastX = io.Position.X
+		end
+	end)
+end
+return Stage

@@ -41,21 +41,18 @@ local function note(kind, pitch, gain, seconds)
 	return data
 end
 function Synth.new()
-	local self = setmetatable(
-		{
-			theme = "",
-			bank = {},
-			notes = {},
-			frame = 0,
-			nextBeat = 0,
-			index = 0,
-			phase = 0,
-			drive = 0,
-			music = 0,
-			frequency = 58,
-		},
-		Synth
-	)
+	local self = setmetatable({
+		theme = "",
+		bank = {},
+		notes = {},
+		frame = 0,
+		nextBeat = 0,
+		index = 0,
+		phase = 0,
+		drive = 0,
+		music = 0,
+		frequency = 58,
+	}, Synth)
 	self.emit = function(kind, pitch, gain, seconds)
 		local key = kind .. "_" .. pitch .. "_" .. gain .. "_" .. seconds
 		local pcm = self.bank[key]

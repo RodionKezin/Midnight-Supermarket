@@ -36,6 +36,19 @@ function Router.new(send)
 			app.sync(u)
 		end
 	end
+	function actions.Equip(u, category, id)
+		if u.state ~= "Menu" and u.state ~= "Story" and u.state ~= "Online" then
+			return
+		end
+		if category == "beast" and u.p.beasts[id] then
+			u.p.beast = id
+		elseif category == "car" and u.p.cars[id] ~= nil then
+			u.p.car = id
+		else
+			return
+		end
+		app.sync(u)
+	end
 	function actions.Mode(u, mode)
 		if u.state ~= "Menu" and u.state ~= "Story" and u.state ~= "Online" then
 			return
