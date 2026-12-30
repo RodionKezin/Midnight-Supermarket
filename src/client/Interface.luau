@@ -72,7 +72,8 @@ local function brief(ui, app)
 	local note = if app.count > 0
 		then "Магазин уже открыт. Загляните в рацию, там есть список дел и журнал смены."
 		else "Отметьтесь у табельных часов в комнате персонала. Если понадоблюсь, я на связи."
-	label(f, 24, 119, 391, 65, note, 19, "ink", Enum.Font.Gotham, nil, true)
+	app.advice = label(f, 24, 119, 391, 65, note, 19, "ink", Enum.Font.Gotham, nil, true)
+	app.defaultAdvice = note
 	label(f, 24, 186, 390, 26, "Мэй, управляющая", 16, "wine", bold, right)
 	for n = 0, 38 do
 		frame(f, 24 + n * 10, 229, 6, 1, "pencil")

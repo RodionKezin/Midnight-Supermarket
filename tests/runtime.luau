@@ -145,6 +145,7 @@ local input = {
 	TouchEnded = signal(),
 	InputBegan = signal(),
 	InputChanged = signal(),
+	WindowFocusReleased = signal(),
 	InputEnded = signal(),
 	GamepadDisconnected = signal(),
 	GetFocusedTextBox = noop,
@@ -271,10 +272,24 @@ local late = visual("Texture", "LateTexture", visor)
 late.LocalTransparencyModifier = 0.25
 char.DescendantAdded:fire(late)
 assert(late.LocalTransparencyModifier == 1)
+local plate = make("SurfaceGui", "TintedGlasses", visor)
+local glow = make("Highlight", "FaceOutline", head)
+local external = make("Highlight", "VisitorHint", head)
+external.Adornee = otherFace.Parent
+for _, overlay in { plate, glow, external } do
+	overlay.Enabled = true
+	char.DescendantAdded:fire(overlay)
+end
+assert(not plate.Enabled and not glow.Enabled and external.Enabled)
+plate.Enabled = true
 -- Simulate a reset by the built-in avatar controller before rendering.
 face.LocalTransparencyModifier, visor.LocalTransparencyModifier = 0, 0
 tick(0.02)
 assert(face.LocalTransparencyModifier == 1 and visor.LocalTransparencyModifier == 1)
+assert(not plate.Enabled)
+char.DescendantRemoving:fire(plate)
+assert(plate.Enabled)
+plate:Destroy()
 char.DescendantRemoving:fire(late)
 late.Parent = nil
 tick(0.02)
@@ -409,6 +424,10 @@ assert(contains("90°"))
 input.InputEnded:fire(hold)
 move(115)
 assert(contains("90°"))
+local lost = drag("fov", false)
+input.WindowFocusReleased:fire()
+lost(320)
+assert(contains("60°"))
 click("По умолчанию")
 assert(contains("75°"))
 click("Звук")
@@ -442,6 +461,16 @@ local restore, endDrag = drag("music", false)
 restore(230)
 input.InputEnded:fire(endDrag)
 assert(contains("60%"))
+local abandoned = drag("music", false)
+press("M")
+abandoned(315)
+assert(not shade.Enabled)
+press("M")
+click("Звук")
+assert(contains("0%"))
+local resume, released = drag("music", false)
+resume(230)
+input.InputEnded:fire(released)
 press("Q")
 press("Q")
 assert(not shade.Enabled)
@@ -610,11 +639,11 @@ print(
 local replacement = char:Clone()
 replacement.Head.face.LocalTransparencyModifier = 0
 p.CharacterRemoving:fire(char)
-assert(head.LocalTransparencyModifier == 0 and face.LocalTransparencyModifier == 0)
+assert(head.LocalTransparencyModifier == 0 and face.LocalTransparencyModifier == 0 and glow.Enabled)
 p.Character = replacement
 replacement.Parent = game.Workspace
 p.CharacterAdded:fire(replacement)
 tick(0.02)
 assert(replacement.Head.face.LocalTransparencyModifier == 1 and face.LocalTransparencyModifier == 0)
-print("OK · local face, accessory, late texture, reset during play and settings, detached object, respawn")
+print("OK · local face, accessory, texture, face plate, outline, external target, settings and respawn")
 require("./presentation")(place)

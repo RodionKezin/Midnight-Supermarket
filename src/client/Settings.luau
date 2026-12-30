@@ -9,6 +9,9 @@ local mode = Enum.UserInputType
 local Settings = {}
 
 function Settings.connect(ui)
+	Input.WindowFocusReleased:Connect(function()
+		ui.drag = nil
+	end)
 	Input.InputChanged:Connect(function(input)
 		local drag = ui.drag
 		if drag and (input == drag.input or (drag.mouse and input.UserInputType == mode.MouseMovement)) then
@@ -99,7 +102,7 @@ local function page(ui, app, sound)
 		set(app.options[key])
 		track.InputBegan:Connect(function(input)
 			local mouse = input.UserInputType == mode.MouseButton1
-			if not mouse and input.UserInputType ~= mode.Touch then
+			if not mouse and (input.UserInputType ~= mode.Touch or ui.drag) then
 				return
 			end
 			local function update(px)
@@ -204,6 +207,9 @@ local function page(ui, app, sound)
 		end
 	end, "paper", Enum.KeyCode.Q)
 	ui.first = close
+	ui.keys[Enum.KeyCode.M] = function()
+		app:go(if app.state then "play" else "title")
+	end
 	if sound then
 		local test = ui:button(f, w - m - 211, 393, 211, 47, "Проверить звук", function()
 			if app.options.foley == 0 then

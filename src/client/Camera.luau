@@ -14,15 +14,24 @@ Camera.__index = Camera
 local effects =
 	{ Beam = true, Trail = true, ParticleEmitter = true, Fire = true, Smoke = true, Sparkles = true }
 local function bindAvatar(self)
-	local hidden = {}
-	self.hidden = hidden
+	local hidden, overlays = {}, {}
+	self.hidden, self.overlays = hidden, overlays
+	local current, added, removing
 	local function hide(o)
-		if hidden[o] ~= nil then
+		if hidden[o] ~= nil or overlays[o] ~= nil then
 			return
 		end
 		if o:IsA("BasePart") or o:IsA("Decal") or effects[o.ClassName] then
 			hidden[o] = o.LocalTransparencyModifier
 			o.LocalTransparencyModifier = 1
+		elseif o:IsA("SurfaceGui") or o:IsA("Highlight") then
+			-- A face plate can keep drawing even when its host is transparent.
+			local target = o.Adornee
+			if target and target ~= current and not target:IsDescendantOf(current) then
+				return
+			end
+			overlays[o] = o.Enabled
+			o.Enabled = false
 		end
 	end
 	local function restore(o)
@@ -30,9 +39,11 @@ local function bindAvatar(self)
 		if previous ~= nil then
 			hidden[o] = nil
 			o.LocalTransparencyModifier = previous
+		elseif overlays[o] ~= nil then
+			o.Enabled = overlays[o]
+			overlays[o] = nil
 		end
 	end
-	local current, added, removing
 	local function detach(char)
 		if current ~= char or not current then
 			return
@@ -41,6 +52,9 @@ local function bindAvatar(self)
 		removing:Disconnect()
 		current = nil
 		for o in hidden do
+			restore(o)
+		end
+		for o in overlays do
 			restore(o)
 		end
 	end
@@ -110,6 +124,11 @@ function Camera:step(dt)
 	for o in self.hidden do
 		if o.LocalTransparencyModifier ~= 1 then
 			o.LocalTransparencyModifier = 1
+		end
+	end
+	for o in self.overlays do
+		if o.Enabled then
+			o.Enabled = false
 		end
 	end
 	local app = self.app
