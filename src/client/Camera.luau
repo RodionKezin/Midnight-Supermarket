@@ -86,11 +86,11 @@ function Camera:step(dt)
 	end
 	cam.CameraType = Enum.CameraType.Scriptable
 	local elapsed = os.clock() - self.origin
-	local portrait = cam.ViewportSize.X < cam.ViewportSize.Y * 1.16 or cam.ViewportSize.X < 555
+	local portrait = app.ui.compact
 	if not app.state or app.state.phase == "result" then
 		local drift = if app.options.motion then math.sin(elapsed * 0.075) * 4 else 0
 		cam.CFrame = CFrame.lookAt(V(-22 + drift, 5.05, 65), V(-6, 7.35, 28))
-		cam.FieldOfView = if cam.ViewportSize.X < cam.ViewportSize.Y then 79 else 54
+		cam.FieldOfView = if portrait then 79 else 54
 	elseif app.mode == "video" and app.me.feed then
 		local feed = Store.cameras[app.me.feed]
 		cam.CFrame = CFrame.lookAt(V(table.unpack(feed.eye)), V(table.unpack(feed.aim)))

@@ -135,8 +135,7 @@ function Devices.video(ui, app)
 		end
 	end
 	if s.power then
-		local lost = ui:block(268, 57, "night", 0.5, 0.5, 0.5, 0.45)
-		label(lost, 6, 6, 256, 45, "НЕТ СИГНАЛА", 19, "gold", bold, center)
+		label(bar, 5, 56, 232, 47, "НЕТ СИГНАЛА", 19, "gold", bold, center)
 	else
 		ui:button(bar, 5, 56, 232, 47, "●   Записать кадр", function()
 			app:send("record", "cctv")

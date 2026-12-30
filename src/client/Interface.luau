@@ -246,7 +246,7 @@ local function side(ui, w, h, color)
 	if ui.compact then
 		local f = ui:block(w, h, color, 0.5, 1, 0.5, 0.98, 0.025)
 		local scaler = f:FindFirstChildOfClass("UIScale")
-		scaler.Scale = math.min(scaler.Scale, 0.53 * ui.h / h)
+		scaler.Scale = math.min(scaler.Scale, 0.55 * ui.h / h)
 		return f
 	end
 	return ui:block(w, h, color, 1, 0.5, 0.98, 0.5, 0.025)
@@ -448,12 +448,26 @@ function Interface.draw(app)
 	local toast
 	local w = if ui.w < 550 then 352 else 482
 	if sales and not ui.compact then
-		w = math.min(442, (ui.w * 0.95) / ui.scale - 326)
-		toast = ui:block(w, 83, "night", 0, 1, 0.02, 0.98, 0.07)
+		local width = if app.mode == "cash" then 316 else 288
+		local height = if app.mode == "cash" then 336 else 304
+		w = math.min(442, (ui.w * 0.95 - width * math.min(ui.scale, (ui.h - 12) / height)) / ui.scale - 8)
+		toast = ui:block(w, if w < 270 then 105 else 83, "night", 0, 1, 0.02, 0.98, 0.07)
 	elseif sales then
 		toast = ui:block(w, 78, "night", 0.5, 0, 0.5, 0.013, 0.07)
 	elseif video then
-		toast = ui:block(w, 74, "night", 0.5, 0.5, 0.5, 0.48, 0.13)
+		local top = math.max(68 * ui.scale, ui.h * 0.025 + 62 * ui.scale)
+		local bottom = ui.h * 0.97 - 112 * ui.scale
+		local y = math.max(top, bottom - math.min(ui.h * 0.19, 81 * ui.scale))
+		toast = ui:block(
+			w,
+			70,
+			"night",
+			0.5,
+			1,
+			0.5,
+			math.clamp((y + 70 * ui.scale) / ui.h, 0.02, bottom / ui.h),
+			0.13
+		)
 	else
 		toast = ui:block(w, 72, "night", 0.5, 1, 0.5, 0.97, 0.07)
 	end

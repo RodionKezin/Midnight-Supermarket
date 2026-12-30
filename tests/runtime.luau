@@ -118,6 +118,7 @@ local input = {
 	InputBegan = signal(),
 	InputChanged = signal(),
 	GamepadDisconnected = signal(),
+	GetFocusedTextBox = noop,
 	GetMouseDelta = function()
 		return r.Vector2.zero
 	end,

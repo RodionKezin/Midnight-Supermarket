@@ -41,10 +41,10 @@ function Print.label(parent, x, y, w, h, words, size, color, font, align, wrap)
 	l.TextXAlignment = align or Enum.TextXAlignment.Left
 	l.TextColor3 = Print.rgb(color or "white")
 	l.TextWrapped = wrap == true
-	l.TextScaled = not wrap
+	l.TextScaled = true
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = size
-	limit.MinTextSize = 8
+	limit.MinTextSize = if wrap then 12 else 9
 	limit.Parent = l
 	l.TextSize = size
 	l.Text = words
@@ -98,6 +98,9 @@ function Print:button(parent, x, y, w, h, title, fn, style, hotkey)
 	if hotkey then
 		self.keys[hotkey] = fn
 	end
+	if self.remember and self.remember == b.Position then
+		self.resume = b
+	end
 	if not self.first then
 		self.first = b
 	end
@@ -134,13 +137,18 @@ function Print.new(app, gui)
 	return setmetatable({ app = app, root = gui, keys = {} }, Print)
 end
 function Print:reset()
+	self.remember, self.resume = nil, nil
 	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(self.root) then
+		if self.previous == self.app.mode then
+			self.remember = GuiService.SelectedObject.Position
+		end
 		GuiService.SelectedObject = nil
 	end
+	self.previous = self.app.mode
 	self.root:ClearAllChildren()
 	self.w = math.max(240, self.root.AbsoluteSize.X)
 	self.h = math.max(210, self.root.AbsoluteSize.Y)
-	self.compact = self.w < 555 or self.w / self.h < 1.16
+	self.compact = self.w / self.h < 1.16 and self.h >= 465
 	self.scale = math.clamp(math.min(self.h / 690, self.w / 890), 0.9, 1.34)
 	self.app.advice, self.app.deadline, self.app.stamp = nil, nil, nil
 	self.first = nil
@@ -148,7 +156,7 @@ function Print:reset()
 end
 function Print:select()
 	if self.first and Input:GetLastInputType() == Enum.UserInputType.Gamepad1 then
-		GuiService.SelectedObject = self.first
+		GuiService.SelectedObject = self.resume or self.first
 	end
 end
 return Print

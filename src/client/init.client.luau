@@ -45,7 +45,7 @@ local app = {
 	epoch = 0,
 	count = 0,
 	options = {
-		motion = true,
+		motion = not GuiService.ReducedMotionEnabled,
 		effects = true,
 		sensitivity = 1,
 		low = false,
@@ -78,6 +78,9 @@ function app:draw()
 end
 function app:go(mode)
 	self.mode = mode
+	if Input.TouchEnabled then
+		GuiService.TouchControlsEnabled = mode == "play"
+	end
 	self.target = nil
 	self:draw()
 end
@@ -218,6 +221,7 @@ local function notify(now)
 	end
 end
 function app:menu()
+	self.dismissed = self.epoch
 	self.me, self.state, self.customer, self.report = nil, nil, nil, nil
 	table.clear(self.mail)
 	self.current = nil
@@ -321,6 +325,9 @@ local function updatePanel(mode, s, w, prev, old)
 	end
 end
 local function receiveState(s, w)
+	if s.phase == "result" and app.dismissed == app.epoch then
+		return
+	end
 	local old, previous, prev = app.me, app.state, app.customer
 	app.state, app.me = s, w
 	sound:sync(previous, s, old, w)
@@ -407,7 +414,7 @@ remote.OnClientEvent:Connect(function(kind, epoch, data, w)
 end)
 
 Input.InputBegan:Connect(function(input, used)
-	if used or app.mode == "boot" then
+	if used or app.mode == "boot" or GuiService.MenuIsOpen or Input:GetFocusedTextBox() then
 		return
 	end
 	local key = input.KeyCode
