@@ -1,5 +1,6 @@
 -- Original sound effects, no sample library. The same deterministic source
 -- supplies both the optional Studio monitor and the offline WAV exporter.
+local Score = require(if script then script.Parent.Score else "./Score")
 local PCM = { rate = 48000 }
 -- seconds, mix bus, trim at source, optional loop
 PCM.spec = {
@@ -8,7 +9,13 @@ PCM.spec = {
 	wind = { 7.5, "ambience", 0.28, true },
 	chiller = { 5, "ambience", 0.21, true },
 	vents = { 4.5, "ambience", 0.19, true },
-	scan = { 0.16, "foley", 0.31 },
+	scan = { 0.24, "foley", 0.55 },
+	tray = { 0.31, "foley", 0.39 },
+	drawer = { 0.72, "foley", 0.5 },
+	approved = { 0.39, "foley", 0.43 },
+	reject = { 0.29, "foley", 0.35 },
+	key = { 0.09, "foley", 0.23 },
+	overnight = { Score.seconds, "music", 0.45, true },
 	receipt = { 0.81, "foley", 0.41 },
 	step = { 0.35, "foley", 0.24 },
 	cart = { 1.13, "foley", 0.31 },
@@ -43,7 +50,20 @@ PCM.order = {
 	"phone",
 	"vhs",
 	"bus",
+	"tray",
+	"drawer",
+	"approved",
+	"reject",
+	"key",
+	"overnight",
 }
+-- Keep the seed order above stable. Load interactive sounds before long beds.
+PCM.priority = { "scan", "key", "punch", "tray", "drawer", "approved", "reject", "receipt" }
+for _, key in PCM.order do
+	if not table.find(PCM.priority, key) then
+		table.insert(PCM.priority, key)
+	end
+end
 local tau = math.pi * 2
 local sin, exp = math.sin, math.exp
 local function strike(t, width)
@@ -92,8 +112,29 @@ local function waveform(key)
 				+ 0.068 * pulse(t, 86)
 				+ 0.026 * pulse(t, 172)
 		elseif key == "scan" then
-			return strike(t, 0.01) * hiss
-				+ 0.48 * strike(t - 0.021, 0.078) * (pulse(t, 1324) + 0.23 * pulse(t, 2648))
+			local gate = math.clamp((t - 0.018) * 370, 0, 1) * exp(-math.max(0, t - 0.118) * 55)
+			return strike(t, 0.014) * (mid + 0.4 * hiss)
+				+ gate * (0.45 * pulse(t, 1580) + 0.094 * pulse(t, 3160) + 0.041 * pulse(t, 4740))
+				+ 0.38 * strike(t - 0.157, 0.024) * (low * 3 + mid)
+		elseif key == "tray" then
+			return 0.48 * strike(t, 0.083) * (mid + hiss)
+				+ strike(t - 0.106, 0.048) * (low * 3.2 + 0.3 * pulse(t, 132))
+		elseif key == "drawer" then
+			local slide = math.max(0, math.sin(t * 6.1))
+			local stop = strike(t - 0.448, 0.048) + strike(t - 0.531, 0.024)
+			local coins = strike(t - 0.46, 0.12) * (pulse(t, 3151) + pulse(t, 2387))
+			return (strike(t, 0.028) + stop) * (mid + low * 4 + 0.25 * pulse(t, 112))
+				+ slide * (0.17 * mid + 0.28 * low)
+				+ 0.072 * coins
+				+ 0.23 * strike(t - 0.038, 0.201) * (pulse(t, 1206) + pulse(t, 1827) * 0.41)
+		elseif key == "approved" then
+			return 0.32 * strike(t, 0.066) * pulse(t, 845)
+				+ 0.36 * strike(t - 0.113, 0.11) * pulse(t - 0.113, 1267.5)
+		elseif key == "reject" then
+			return (pulse(t, 282) + 0.3 * pulse(t, 846)) * (strike(t, 0.073) + strike(t - 0.13, 0.07))
+		elseif key == "key" then
+			return (mid + bass * 3.9 + 0.22 * pulse(t, 471))
+				* (strike(t, 0.013) + 0.52 * strike(t - 0.032, 0.011))
 		elseif key == "receipt" then
 			local motor = if t < 0.57 then 0.66 else 0.04
 			return motor
@@ -154,6 +195,9 @@ local function waveform(key)
 end
 function PCM.render(key, pause)
 	local spec = assert(PCM.spec[key])
+	if key == "overnight" then
+		return Score.render(PCM.rate, pause)
+	end
 	local frames = math.round(PCM.rate * spec[1])
 	local loop = spec[4]
 	local overlap = if loop then 14400 else 0

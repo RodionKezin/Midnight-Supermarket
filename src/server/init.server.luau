@@ -206,7 +206,8 @@ remote.OnServerEvent:Connect(function(p, verb, id, arg, clientEpoch)
 	elseif round and round.staff[uid(p)] then
 		local ok, why = round:act(uid(p), verb, id, arg, now, head(p), clear)
 		if not ok and why then
-			remote:FireClient(p, "line", epoch, { text = why })
+			local payment = verb == "cash" or verb == "card"
+			remote:FireClient(p, "line", epoch, { text = why, tone = if payment then "reject" else nil })
 		end
 		publish()
 	end

@@ -51,7 +51,7 @@ for _, key in
 do
 	child(script, key)
 end
-for _, key in { "PCM", "Monitor", "Mixer", "Assets" } do
+for _, key in { "PCM", "Monitor", "Mixer", "Assets", "House", "Output", "Score" } do
 	child(script.Sound, key)
 end
 local Store = require(Shared.Store)
@@ -79,6 +79,8 @@ local app = {
 		sensitivity = 1,
 		low = false,
 		fov = 75,
+		music = 6,
+		basic = false,
 		ambience = 7,
 		foley = 8,
 		radio = 8,
@@ -94,6 +96,7 @@ local camera = Camera.new(app)
 local scene = Scene.new(app, map)
 local environment = Environment.new(app, map, scene.fx)
 local sound = Sound.new(app, map)
+app.sound = sound
 local sight = RaycastParams.new()
 sight.FilterType = Enum.RaycastFilterType.Include
 sight.FilterDescendantsInstances = { map }

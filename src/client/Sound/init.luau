@@ -1,57 +1,23 @@
-local SoundService = game:GetService("SoundService")
 local Players = game:GetService("Players")
 local Shared = game.ReplicatedStorage.Shared
 local Store = require(Shared.Store)
 local Story = require(Shared.Story)
 local PCM = require(script.PCM)
-local Monitor = require(script.Monitor)
-local Assets = require(script.Assets)
+local Output = require(script.Output)
+local Visitors = require(Shared.Visitors)
 local Sound = {}
 Sound.__index = Sound
 local V = Vector3.new
 
-local function emitter(parent, key, id)
-	local part = Instance.new("Sound")
-	part.Name = key
-	part.Volume = 0
-	part.Looped = PCM.spec[key][4] == true
-	part.SoundId = "rbxassetid://" .. tostring(id)
-	part.Parent = parent
-	if part.Looped then
-		part:Play()
-	end
-	return part
-end
 function Sound.new(app, map)
-	local folder = Instance.new("Folder")
-	folder.Name = "BirchFallsMix"
-	folder.Parent = SoundService
-	local self = setmetatable(
-		{ app = app, folder = folder, native = {}, levels = {}, time = 0, stepTime = 0, played = {} },
-		Sound
-	)
-	local count = 0
-	for _, key in PCM.order do
-		local id = Assets[key]
-		if type(id) == "number" and id > 0 and id % 1 == 0 then
-			local voices = {}
-			local size = if PCM.spec[key][4] then 1 else 2
-			for i = 1, size do
-				voices[i] = emitter(folder, key, id)
-			end
-			self.native[key] = voices
-			count += 1
-		end
-	end
-	if count < #PCM.order then
-		self.monitor = Monitor.start(app, folder, self.native)
-	end
-	app.audioStatus = if self.monitor
-		then "Локальное прослушивание Studio. Для публикации нужны ID."
-		elseif
-			count == 0
-		then "Нет аудио Roblox. Доступны звуковые подсказки."
-		else "Подключены файлы Roblox   " .. count .. " из " .. #PCM.order
+	local self = setmetatable({
+		app = app,
+		output = Output.new(app),
+		levels = {},
+		time = 0,
+		stepTime = 0,
+		played = {},
+	}, Sound)
 	self.front = map:FindFirstChild("Door1", true)
 	self.rear = map:FindFirstChild("StockDoor", true)
 	return self
@@ -83,18 +49,17 @@ function Sound:play(key, pos, caption)
 	if caption and self.app.options.captions then
 		self.app.effect = { text = caption, untilTime = now + 1.95 }
 	end
-	local voices = self.native[key]
-	if voices then
-		local voice = table.remove(voices, 1)
-		voice.Volume = gain
-		voice:Play()
-		table.insert(voices, voice)
-	elseif self.monitor then
-		self.monitor:play(key, gain)
-	end
+	self.output:play(key, gain)
+end
+
+function Sound:test()
+	self:play("scan")
+	self.audition = 0
 end
 function Sound:line(data)
-	if data.tone == "radio" then
+	if data.tone == "reject" then
+		self:play("reject")
+	elseif data.tone == "radio" then
 		self:play("dispatch")
 	elseif data.tone == "bell" then
 		self:play("chime")
@@ -136,10 +101,16 @@ function Sound:sync(prev, s, old, w)
 		self:play(if old.carry == "mop" then "mop" elseif old.carry == "cart" then "cart" else "parcel")
 	end
 	for _, c in s.customers do
-		if c.lane and c.scanned > 0 then
+		if c.lane then
 			for _, before in prev.customers do
-				if c.id == before.id and c.scanned > before.scanned then
-					self:play("scan", V(Store.counters[c.lane], 3, 16))
+				if c.id == before.id then
+					local at = V(Store.counters[c.lane], 3, 16)
+					if c.mode == "unload" and before.mode ~= "unload" then
+						self:play("tray", at, "Товар на ленте")
+					elseif c.scanned > before.scanned then
+						self:play("scan", at, "Сканер · касса 0" .. c.lane)
+					end
+					break
 				end
 			end
 		end
@@ -147,6 +118,12 @@ function Sound:sync(prev, s, old, w)
 	for i, slip in s.receipts do
 		local earlier = prev.receipts[i]
 		if slip and (not earlier or slip.number ~= earlier.number) then
+			local cash = Visitors[slip.guest].pay == "cash"
+			self:play(
+				if cash then "drawer" else "approved",
+				V(Store.counters[i], 4, 16),
+				if cash then "Денежный ящик" else "Карта принята"
+			)
 			self:play("receipt", V(Store.counters[i] + 3.8, 4, 17), "Шорох бумаги")
 		end
 	end
@@ -162,6 +139,17 @@ function Sound:sync(prev, s, old, w)
 	end
 end
 function Sound:step(now, dt)
+	self.output:step(dt)
+	if self.audition then
+		local prev = self.audition
+		self.audition += dt
+		if prev < 0.46 and self.audition >= 0.46 then
+			self:play("approved")
+		elseif self.audition >= 1.03 then
+			self:play("receipt")
+			self.audition = nil
+		end
+	end
 	self.time += dt
 	if self.time < 0.055 then
 		return
@@ -185,15 +173,21 @@ function Sound:step(now, dt)
 		else 1
 	local function level(key, target)
 		local value = self.levels[key] or 0
-		local goal = target * PCM.spec[key][3] * hush * app.options.ambience * 0.1
+		local spec = PCM.spec[key]
+		local goal = target * spec[3] * hush * app.options[spec[2]] * 0.1
 		value += (goal - value) * (1 - math.exp(-2.4 * elapsed))
 		self.levels[key] = value
-		if self.native[key] then
-			self.native[key][1].Volume = value
-		elseif self.monitor then
-			self.monitor:volume(key, value)
-		end
+		self.output:volume(key, value)
 	end
+	local music = if not s then 0.94 elseif out then 0.14 elseif pos.Z < -16 then 0.29 else 0.65
+	if s and (s.power or s.outcome or s.phase == "closing") then
+		music = 0
+	elseif s and s.incident then
+		music *= 0.24
+	elseif app.mode == "cash" or app.mode == "receipt" or app.mode == "radio" or app.current then
+		music *= 0.48
+	end
+	level("overnight", music)
 	local glass = math.clamp((pos.Z - 10) / 16, 0, 1)
 	level("rain", rain * (if out then 1 elseif zone == "front" then 0.28 + glass * 0.31 else 0.13))
 	level("wind", if out then 0.95 else 0.08)

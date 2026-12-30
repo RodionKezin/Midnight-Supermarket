@@ -67,6 +67,16 @@ r.implementMethod("Model", "PivotTo", function(obj, cf)
 	obj.HumanoidRootPart.Position = cf.Position
 end)
 local time = 1000
+local heard = {}
+r.implementMethod("Sound", "Play", function(obj)
+	assert(string.sub(obj.SoundId, 1, 18) == "rbxasset://sounds/")
+	heard[obj.Name] = (heard[obj.Name] or 0) + 1
+	if obj.Name == "tone" then
+		local key = math.round(obj.PlaybackSpeed * 100)
+		heard[key] = (heard[key] or 0) + 1
+	end
+end)
+r.implementMethod("Sound", "Stop", function() end)
 r.implementMethod("Workspace", "GetServerTimeNow", function()
 	return time
 end)
@@ -279,10 +289,14 @@ assert(state.customers[1].mode == "till")
 char:PivotTo(CF.new(-13, 3.2, 21))
 press("E")
 assert(me.till)
+local scans = heard[235] or 0
 press("E")
 press("E")
+assert(heard[235] == scans + 2 and heard.Piano and heard.rain)
+press("Two")
+assert(state.served == 0 and heard[61], "expected rejected card sound")
 press("One")
-assert(state.served == 1 and not me.till)
+assert(state.served == 1 and not me.till and heard.roll and heard[235] == scans + 2)
 press("E")
 print("OK · server and client startup, UI, simulated remote, first transaction", root.Position)
 local function click(words)
