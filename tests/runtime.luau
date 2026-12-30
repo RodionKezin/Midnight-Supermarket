@@ -32,7 +32,7 @@ for class, props in
 	{
 		GuiObject = { "MouseEnter", "MouseLeave" },
 		GuiButton = { "Activated" },
-		Instance = { "DescendantAdded" },
+		Instance = { "DescendantAdded", "DescendantRemoving" },
 		RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	}
 do
@@ -85,8 +85,16 @@ local function make(class, name, parent)
 	return obj
 end
 local char = make("Model", "TestClerk", game.Workspace)
-local root = make("Part", "HumanoidRootPart", char)
-make("Part", "Head", char)
+local function visual(class, name, parent)
+	local obj = make(class, name, parent)
+	obj.LocalTransparencyModifier = 0
+	return obj
+end
+local root = visual("Part", "HumanoidRootPart", char)
+local head = visual("Part", "Head", char)
+local face = visual("Decal", "face", head)
+local visor = visual("MeshPart", "Handle", make("Accessory", "Glasses", char))
+local otherFace = visual("Decal", "OtherFace", visual("Part", "Bystander", game.Workspace))
 local hum = make("Humanoid", "Humanoid", char)
 hum.Health = 100
 hum.Sit = false
@@ -98,6 +106,7 @@ local p = {
 	UserId = 8,
 	Character = char,
 	CharacterAdded = signal(),
+	CharacterRemoving = signal(),
 	WaitForChild = function()
 		return ui
 	end,
@@ -244,6 +253,20 @@ local baseCount = #localSet:GetDescendants()
 press("Return")
 press("Return")
 assert(state and state.phase == "intro")
+assert(face.LocalTransparencyModifier == 1 and visor.LocalTransparencyModifier == 1)
+local late = visual("Texture", "LateTexture", visor)
+late.LocalTransparencyModifier = 0.25
+char.DescendantAdded:fire(late)
+assert(late.LocalTransparencyModifier == 1)
+-- Simulate a reset by the built-in avatar controller before rendering.
+face.LocalTransparencyModifier, visor.LocalTransparencyModifier = 0, 0
+tick(0.02)
+assert(face.LocalTransparencyModifier == 1 and visor.LocalTransparencyModifier == 1)
+char.DescendantRemoving:fire(late)
+late.Parent = nil
+tick(0.02)
+assert(late.LocalTransparencyModifier == 0.25 and otherFace.LocalTransparencyModifier == 0)
+late:Destroy()
 press("E")
 assert(state.phase == "work")
 for _ = 1, 180 do
@@ -308,6 +331,9 @@ assert(me.carry == "box" and me.dept == 1)
 at(-18, 10)
 assert(not me.carry and state.stock[1] == 3)
 press("M")
+face.LocalTransparencyModifier, head.LocalTransparencyModifier = 0, 0
+tick(0.05)
+assert(face.LocalTransparencyModifier == 1 and head.LocalTransparencyModifier == 1)
 click("Звук и титры")
 press("Q")
 press("Q")
@@ -470,4 +496,14 @@ print(
 	"OK · real join/remove callbacks with peer doubles, capacity, contention, stale epoch, respawn and replay cleanup"
 )
 
+local replacement = char:Clone()
+replacement.Head.face.LocalTransparencyModifier = 0
+p.CharacterRemoving:fire(char)
+assert(head.LocalTransparencyModifier == 0 and face.LocalTransparencyModifier == 0)
+p.Character = replacement
+replacement.Parent = game.Workspace
+p.CharacterAdded:fire(replacement)
+tick(0.02)
+assert(replacement.Head.face.LocalTransparencyModifier == 1 and face.LocalTransparencyModifier == 0)
+print("OK · local face, accessory, late texture, reset during play and settings, detached object, respawn")
 require("./presentation")(place)

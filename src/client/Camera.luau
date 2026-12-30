@@ -7,9 +7,57 @@ local player = Players.LocalPlayer
 local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
 local Camera = {}
 Camera.__index = Camera
-local function hide(o)
-	if o:IsA("BasePart") then
-		o.LocalTransparencyModifier = 1
+
+-- A face Decal renders independently of its Head. The stock camera can also
+-- reset a handle's modifier after the character or layered clothes load.
+-- Cache only this client's avatar, never the set, props or other players.
+local effects =
+	{ Beam = true, Trail = true, ParticleEmitter = true, Fire = true, Smoke = true, Sparkles = true }
+local function bindAvatar(self)
+	local hidden = {}
+	self.hidden = hidden
+	local function hide(o)
+		if hidden[o] ~= nil then
+			return
+		end
+		if o:IsA("BasePart") or o:IsA("Decal") or effects[o.ClassName] then
+			hidden[o] = o.LocalTransparencyModifier
+			o.LocalTransparencyModifier = 1
+		end
+	end
+	local function restore(o)
+		local previous = hidden[o]
+		if previous ~= nil then
+			hidden[o] = nil
+			o.LocalTransparencyModifier = previous
+		end
+	end
+	local current, added, removing
+	local function detach(char)
+		if current ~= char or not current then
+			return
+		end
+		added:Disconnect()
+		removing:Disconnect()
+		current = nil
+		for o in hidden do
+			restore(o)
+		end
+	end
+	local function attach(char)
+		detach(current)
+		current = char
+		added = char.DescendantAdded:Connect(hide)
+		removing = char.DescendantRemoving:Connect(restore)
+		for _, o in char:GetDescendants() do
+			hide(o)
+		end
+		self.yaw, self.pitch, self.sway = 0, 0, 0
+	end
+	player.CharacterRemoving:Connect(detach)
+	player.CharacterAdded:Connect(attach)
+	if player.Character then
+		attach(player.Character)
 	end
 end
 
@@ -18,20 +66,7 @@ function Camera.new(app)
 		{ app = app, yaw = 0, pitch = 0, bob = 0, sway = 0, pad = Vector2.zero, origin = os.clock() },
 		Camera
 	)
-	local function character(char)
-		if self.parts then
-			self.parts:Disconnect()
-		end
-		self.parts = char.DescendantAdded:Connect(hide)
-		for _, p in char:GetDescendants() do
-			hide(p)
-		end
-		self.yaw, self.pitch = 0, 0
-	end
-	player.CharacterAdded:Connect(character)
-	if player.Character then
-		character(player.Character)
-	end
+	bindAvatar(self)
 	Input.TouchStarted:Connect(function(k, used)
 		if
 			not used
@@ -71,6 +106,12 @@ function Camera:turn(x, y, scale)
 end
 
 function Camera:step(dt)
+	-- Runs immediately after CameraModule, including while a menu is open.
+	for o in self.hidden do
+		if o.LocalTransparencyModifier ~= 1 then
+			o.LocalTransparencyModifier = 1
+		end
+	end
 	local app = self.app
 	local cam = workspace.CurrentCamera
 	local char = player.Character
