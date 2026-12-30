@@ -30,7 +30,9 @@ function Loading.map(map, boot)
 			break
 		end
 		local message = if target
-			then ("Магазин   /   %d%%"):format(math.min(99, math.floor(100 * count / target)))
+			then ("Открываем магазин…   %d%%"):format(
+				math.min(99, math.floor(100 * count / target))
+			)
 			else "Ожидание помещения…"
 		if elapsed >= 15 then
 			message = message

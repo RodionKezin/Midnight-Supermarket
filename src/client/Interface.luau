@@ -154,75 +154,67 @@ end
 
 local function departure(ui, app)
 	local story = Story.outcomes[app.state.outcome]
-	local f = ui:block(469, 94, "night", 0.5, 1, 0.5, 0.94, 0.11)
-	frame(f, 0, 0, 3, 94, "gold")
-	label(f, 14, 6, 440, 25, "00:17    /    " .. story.title, 17, "gold")
-	app.lastWords = label(f, 14, 31, 440, 59, story.lead, 18, "white", Enum.Font.Gotham, nil, true)
+	local f = ui:block(509, 96, "black", 0.5, 1, 0.5, 0.94, 0.1)
+	Print.fade(f, { { 0, 1 }, { 0.1, 0.06 }, { 0.9, 0.06 }, { 1, 1 } })
+	label(f, 42, 7, 425, 25, "00:17     " .. story.title, 17, "gold", bold, center)
+	app.lastWords = label(f, 42, 31, 425, 57, story.lead, 18, "white", Enum.Font.GothamMedium, center, true)
 	ui:reveal(f)
 end
 
 local function result(ui, app)
 	local s = app.report
 	local story = Story.outcomes[s.outcome]
-	local f = ui:block(447, 429, "paper")
-	frame(f, 0, 0, 447, 8, "wine")
+	local f = ui:block(466, 440, "paper")
+	frame(f, 0, 0, 466, 6, "wine")
+	Print.brand(f, 22, 21, "wine", "paper")
+	label(f, 22, 48, 179, 21, "Штампов   " .. app.marks .. " из 4", 14, "pencil")
+	local stamp = Print.stroke(frame(f, 237, 20, 205, 45, "paper"), "wine", 0.12, 2)
+	stamp.Rotation = -2.5
+	Print.stroke(frame(stamp, 4, 4, 197, 37, "paper"), "wine", 0.3)
+	label(stamp, 10, 5, 185, 35, story.stamp, 16, "wine", bold, center)
+	label(f, 21, 73, 424, 41, story.title, 31, "ink", headline)
+	label(f, 22, 117, 422, 96, story.close, 17, "ink", Enum.Font.Gotham, nil, true)
+	frame(f, 22, 221, 422, 1, "ink")
+	frame(f, 232, 230, 1, 75, "rule")
+	frame(f, 22, 315, 422, 1, "ink")
+	for i, item in
+		{
+			{ "Продажи", s.served },
+			{ "Ушли без покупок", s.lost },
+			{ "Помощь в зале", s.helped },
+			{ "Поручения", s.work },
+			{ "Сохранено копий", s.saved },
+			{ "Передано Мэй", s.reported },
+		}
+	do
+		local x, y = if i > 3 then 249 else 22, 228 + 26 * ((i - 1) % 3)
+		label(f, x, y, 159, 26, item[1], 15, "pencil", Enum.Font.GothamMedium)
+		label(f, x + 162, y, 33, 26, tostring(item[2]), 17, "ink", bold, right)
+	end
 	label(
 		f,
-		20,
-		17,
-		405,
-		24,
-		"ШТАМП     /    " .. story.stamp .. "    •    " .. app.marks .. " из 4",
-		16,
-		"wine"
-	)
-	label(f, 19, 43, 409, 45, story.title, 32, "ink", headline)
-	label(f, 20, 91, 404, 113, story.close, 17, "ink", Enum.Font.Gotham, nil, true)
-	frame(f, 20, 212, 407, 1, "faded")
-	label(
-		f,
-		20,
-		220,
-		404,
-		27,
-		"Покупки  " .. s.served .. "    Ушли  " .. s.lost .. "    Помощь  " .. s.helped,
-		17,
-		"ink"
-	)
-	label(
-		f,
-		20,
-		247,
-		404,
-		27,
-		"Работа  " .. s.work .. "    Копии  " .. s.saved .. "    Мэй  " .. s.reported,
-		17,
-		"ink"
-	)
-	label(
-		f,
-		20,
-		281,
-		403,
-		53,
+		22,
+		322,
+		422,
+		47,
 		if s.outcome == "ride"
 			then "В следующий раз загляните в папку управляющей."
-			else "На обороте первой копии — билет. В кадре 04 — пассажир.",
+			else "На обороте первой копии ищите билет. Проверьте камеру 04.",
 		16,
 		"wine",
 		bold,
 		nil,
 		true
 	)
-	ui:button(f, 20, 349, 131, 53, "В меню", function()
+	ui:button(f, 22, 376, 133, 48, "В меню", function()
 		app:menu()
-	end, nil, Keys.Q)
-	ui:button(
+	end, "text", Keys.Q)
+	ui.first = ui:button(
 		f,
-		158,
-		349,
-		268,
-		53,
+		165,
+		376,
+		279,
+		48,
 		if app.count > 0 then "Войти в новую смену" else "Ещё одна смена",
 		function()
 			app:send("join")
@@ -230,7 +222,9 @@ local function result(ui, app)
 		"paper",
 		Keys.Return
 	)
-	ui:reveal(f)
+	if ui.entering then
+		ui:reveal(f)
+	end
 end
 local screens = {
 	title = title,

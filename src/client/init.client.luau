@@ -18,7 +18,7 @@ boot.TextColor3 = Color3.fromHex("E4D7AE")
 boot.Font = Enum.Font.Code
 boot.TextSize = 20
 boot.TextWrapped = true
-boot.Text = "MIDNIGHT   /   ИНИЦИАЛИЗАЦИЯ КАССЫ…"
+boot.Text = "MIDNIGHT SUPERMARKET\n\nОткрываем магазин…"
 boot.Parent = gui
 local Loading = require(script:WaitForChild("Loading"))
 local function child(parent, key)
@@ -115,6 +115,9 @@ function app:draw()
 end
 function app:go(mode)
 	self.mode = mode
+	if mode == "plan" then
+		self.planAt = workspace.CurrentCamera.CFrame.Position
+	end
 	if Input.TouchEnabled then
 		GuiService.TouchControlsEnabled = mode == "play"
 	end
@@ -424,9 +427,7 @@ Run:BindToRenderStep("Night17.Camera", Enum.RenderPriority.Camera.Value + 1, fun
 			.. " с"
 	elseif app.stamp then
 		local old = app.me.feed == 4 and app.state.trace and not app.state.erased
-		app.stamp.Text = if old
-			then "06 NOV 1989   /   00:17"
-			else "06 NOV 1999   /   " .. Store.time(app.state, now)
+		app.stamp.Text = if old then "06 NOV 1989   00:17" else "06 NOV 1999   " .. Store.time(app.state, now)
 	end
 	if app.mode == "play" then
 		local id, label = selectTarget(now)

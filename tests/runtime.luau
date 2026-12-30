@@ -350,6 +350,19 @@ at(-9, 20)
 assert(state.clues.stub, "ticket not acquired")
 press("Q")
 press("R")
+click("План магазина")
+local marked = {}
+for _, label in ui.Night17:GetDescendants() do
+	if
+		label:IsA("TextLabel")
+		and label.Parent.BackgroundColor3 == r.Color3.fromHex("9C3329")
+		and label.Parent:IsA("Frame")
+	then
+		table.insert(marked, label.Text)
+	end
+end
+assert(#marked == 1 and marked[1] == "Касса 01", "floor plan did not locate the clerk at register 01")
+click("К рации")
 click("Журнал")
 click("копирка")
 press("Q")

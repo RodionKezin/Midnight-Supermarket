@@ -66,6 +66,7 @@ local function root(w, h)
 		report = s,
 		me = { id = "u1", slot = 1, feed = 4 },
 		marks = 3,
+		planAt = r.Vector3.new(10, 4.75, -32),
 		customer = c,
 		slip = c,
 		document = "event:minute",
