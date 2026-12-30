@@ -6,7 +6,7 @@ local K = r.Enum.KeyCode
 local client = game.StarterPlayer.StarterPlayerScripts.Client
 local Session = place.import(game.ServerScriptService.Server.Session)
 local defaults = { Connect = function() end }
-for _, key in { "Activated", "MouseEnter", "MouseLeave" } do
+for _, key in { "Activated", "MouseEnter", "MouseLeave", "InputBegan" } do
 	r.implementProperty("GuiObject", key, function()
 		return defaults
 	end)
@@ -73,6 +73,7 @@ local function root(w, h)
 		options = {
 			sensitivity = 1,
 			fov = 80,
+			music = 6,
 			foley = 8,
 			ambience = 7,
 			radio = 9,
@@ -146,6 +147,14 @@ local checks = 0
 for _, px in
 	{
 		{ 1920, 1020 },
+		{ 1740, 800 },
+		{ 1728, 851 },
+		{ 2560, 1032 },
+		{ 812, 300 },
+		{ 1024, 405 },
+		{ 540, 490 },
+		{ 430, 860 },
+		{ 320, 440 },
 		{ 1366, 710 },
 		{ 1024, 680 },
 		{ 834, 1110 },

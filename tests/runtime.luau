@@ -30,7 +30,7 @@ local function event(obj, name)
 end
 for class, props in
 	{
-		GuiObject = { "MouseEnter", "MouseLeave" },
+		GuiObject = { "MouseEnter", "MouseLeave", "InputBegan" },
 		GuiButton = { "Activated" },
 		Instance = { "DescendantAdded", "DescendantRemoving" },
 		RemoteEvent = { "OnServerEvent", "OnClientEvent" },
@@ -145,6 +145,7 @@ local input = {
 	TouchEnded = signal(),
 	InputBegan = signal(),
 	InputChanged = signal(),
+	InputEnded = signal(),
 	GamepadDisconnected = signal(),
 	GetFocusedTextBox = noop,
 	GetMouseDelta = function()
@@ -258,11 +259,13 @@ game.Workspace:SetAttribute("ShiftSeed", 17)
 place.import(game.ServerScriptService.Server)
 place.import(game.StarterPlayer.StarterPlayerScripts.Client)
 tick(0.3)
+local shade = ui.Night17_Backdrop
+assert(shade.Enabled and shade.DisplayOrder < ui.Night17.DisplayOrder)
 local localSet = game.Workspace.LocalSet
 local baseCount = #localSet:GetDescendants()
 press("Return")
 press("Return")
-assert(state and state.phase == "intro")
+assert(state and state.phase == "intro" and not shade.Enabled)
 assert(face.LocalTransparencyModifier == 1 and visor.LocalTransparencyModifier == 1)
 local late = visual("Texture", "LateTexture", visor)
 late.LocalTransparencyModifier = 0.25
@@ -288,7 +291,7 @@ end
 assert(state.customers[1].mode == "till")
 char:PivotTo(CF.new(-13, 3.2, 21))
 press("E")
-assert(me.till)
+assert(me.till and not shade.Enabled)
 local reader = game.Workspace.BirchFalls:FindFirstChild("Reader1", true)
 local drawer = game.Workspace.BirchFalls:FindFirstChild("CashTray1", true).Front
 local idle, closed = reader.Color, drawer.CFrame
@@ -361,9 +364,77 @@ press("M")
 face.LocalTransparencyModifier, head.LocalTransparencyModifier = 0, 0
 tick(0.05)
 assert(face.LocalTransparencyModifier == 1 and head.LocalTransparencyModifier == 1)
-click("Звук и титры")
+assert(shade.Enabled)
+local function contains(text)
+	for _, label in ui.Night17:GetDescendants() do
+		if label:IsA("TextLabel") and label.Text == text then
+			return true
+		end
+	end
+	return false
+end
+local function drag(key, touch)
+	local track = assert(ui.Night17:FindFirstChild(key, true))
+	track.AbsolutePosition = r.Vector2.new(115, 45)
+	track.AbsoluteSize = r.Vector2.new(195, 50)
+	local hold = {
+		UserInputType = if touch then Enum.UserInputType.Touch else Enum.UserInputType.MouseButton1,
+		Position = V.new(90, 53, 0),
+	}
+	track.InputBegan:fire(hold)
+	local function move(x)
+		local pointer = if touch then hold else { UserInputType = Enum.UserInputType.MouseMovement }
+		pointer.Position = V.new(x, 55, 0)
+		input.InputChanged:fire(pointer)
+	end
+	return move, hold
+end
+local move, hold = drag("fov", false)
+assert(contains("60°"))
+move(325)
+assert(contains("90°"))
+input.InputEnded:fire(hold)
+move(115)
+assert(contains("90°"))
+click("По умолчанию")
+assert(contains("75°"))
+click("Звук")
+local touch, contact = drag("music", true)
+assert(contains("0%"))
+input.InputChanged:fire({ UserInputType = Enum.UserInputType.Touch, Position = V.new(330, 55, 0) })
+assert(contains("0%"), "a different finger changed the music slider")
+touch(325)
+assert(contains("100%"))
+input.InputEnded:fire(contact)
+touch(90)
+assert(contains("100%"))
+click("Авто")
+assert(contains("Встроенные звуки   ↔"))
+local tries = heard[235]
+click("Проверить звук")
+assert(heard[235] == tries + 1)
+tick(1.1)
+local _, finger = drag("foley", true)
+input.InputEnded:fire(finger)
+tick(0.12)
+click("Включить и проверить")
+assert(heard[235] == tries + 2 and contains("50%"))
+click("Встроенные звуки")
+local stale = drag("music", false)
+press("Q")
+stale(325)
+click("Звук")
+assert(contains("0%"), "closed page kept a mouse drag")
+local restore, endDrag = drag("music", false)
+restore(230)
+input.InputEnded:fire(endDrag)
+assert(contains("60%"))
 press("Q")
 press("Q")
+assert(not shade.Enabled)
+print(
+	"OK · safe shade, mouse and touch sliders, other finger, reset, muted audition, source and page changes"
+)
 at(21.5, -31)
 assert(state.clues.archive)
 press("Q")

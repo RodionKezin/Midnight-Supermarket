@@ -1,6 +1,5 @@
 local Shared = game.ReplicatedStorage.Shared
-local Store = require(Shared.Store)
-local Visitors = require(Shared.Visitors)
+local Register = require(script.Parent.Register)
 local Print = require(script.Parent.Print)
 local frame, label = Print.frame, Print.label
 local Keys = Enum.KeyCode
@@ -9,341 +8,150 @@ local bold, headline = Enum.Font.GothamBold, Enum.Font.GothamBlack
 local Ledger = require(script.Parent.Ledger)
 local Devices = require(script.Parent.Devices)
 local Story = require(Shared.Story)
+local Settings = require(script.Parent.Settings)
 local Interface = {}
 
 local function title(ui, app)
-	local narrow = ui.w < 600
-	local f = ui:block(385, 315, "night", 0, 1, if narrow then 0.025 else 0.06, 0.92, 0.12)
-	frame(f, 0, 0, 6, 315, "wine")
-	frame(f, 6, 0, 3, 315, "gold")
-	label(f, 30, 18, 315, 22, "BIRCH FALLS    /    OR    •    1999", 16, "gold")
-	label(f, 26, 45, 339, 57, "MIDNIGHT", 55, "paper", headline)
-	label(f, 30, 104, 332, 27, "S U P E R M A R K E T", 23, "white", bold)
-	frame(f, 30, 149, 324, 1, "line")
-	label(
-		f,
-		30,
-		157,
-		326,
-		24,
-		if app.marks > 0
-			then "ШТАМПЫ ЗА СЕАНС    " .. app.marks .. " / 4"
-			else "НОЧНАЯ СМЕНА    /    23:47",
-		16,
-		"faded"
-	)
-	ui:button(
-		f,
-		30,
-		192,
-		324,
-		48,
-		if app.count > 0
-			then "Войти в смену   ·   " .. app.count .. "/4"
-			else "Заступить на смену",
-		function()
-			app:go("brief")
-		end,
-		"on",
-		Keys.Return
-	)
-	ui:button(f, 30, 249, 324, 43, "Настройки", function()
+	local f = ui:block(440, 299, "black", 0, 1, if ui.w < 640 then 0.044 else 0.07, 0.908, 1)
+	local banner = frame(f, 0, 0, 79, 87, "wine")
+	Print.moon(banner, 12, 14, 53, "paper", "wine")
+	frame(banner, 0, 76, 79, 3, "gold")
+	frame(banner, 0, 81, 79, 2, "paper")
+	label(f, 91, 0, 349, 62, "MIDNIGHT", 62, "white", headline)
+	label(f, 94, 61, 344, 26, "S U P E R M A R K E T", 24, "paper", bold)
+	label(f, 1, 103, 432, 22, "БИРЧ-ФОЛС, ОРЕГОН    •    6 НОЯБРЯ 1999", 14, "gold")
+	local join = if app.count > 0
+		then "Войти в смену    " .. app.count .. "/4"
+		else "Заступить на смену"
+	local start = ui:button(f, 0, 148, 320, 60, join, function()
+		app:go("brief")
+	end, "paper", Keys.Return)
+	start.Caption.Position = UDim2.fromOffset(20, 0)
+	start.Caption.Size = UDim2.fromOffset(247, 60)
+	start.Caption.TextXAlignment = Enum.TextXAlignment.Left
+	start.Caption:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = 21
+	frame(start, 274, 29, 23, 2, "white")
+	for _, s in { -1, 1 } do
+		frame(start, 286, 29 + s * 4, 12, 2, "white").Rotation = -s * 45
+	end
+	local prefs = ui:button(f, 0, 215, 320, 52, "Настройки", function()
 		app:go("settings")
-	end)
-	ui:reveal(f)
+	end, "quiet", Keys.M)
+	prefs.Caption.Position = UDim2.fromOffset(20, 0)
+	prefs.Caption.Size = UDim2.fromOffset(250, 52)
+	prefs.Caption.TextXAlignment = Enum.TextXAlignment.Left
+	for i = 0, 2 do
+		frame(prefs, 273, 18 + i * 7, 23, 2, "paper")
+		frame(prefs, if i == 1 then 285 else 278, 16 + i * 7, 4, 6, "paper")
+	end
+	if app.marks > 0 then
+		label(
+			f,
+			20,
+			275,
+			364,
+			23,
+			"Собрано штампов   " .. app.marks .. " из 4",
+			15,
+			"gold",
+			bold
+		)
+	end
+	if ui.entering then
+		ui:reveal(f)
+	end
 end
 
 local function brief(ui, app)
-	local f = ui:block(434, 289, "paper")
-	frame(f, 0, 0, 434, 9, "wine")
-	label(f, 23, 24, 380, 23, "MIDNIGHT    /    ОТДЕЛ КАДРОВ", 16, "wine")
-	label(f, 23, 57, 385, 42, "Лист дежурства", 30, "ink", headline)
-	label(
-		f,
-		23,
-		106,
-		383,
-		68,
-		if app.count > 0
-			then "Ночь уже началась. Догоняйте смену. Рация подскажет, где нужны руки."
-			else "Сначала отметьтесь у часов в комнате персонала. Я на связи по рации.\n                                      — Мэй",
-		18,
-		"ink",
-		Enum.Font.Gotham,
-		nil,
-		true
-	)
-	frame(f, 23, 187, 388, 1, "faded")
-	ui:button(f, 23, 209, 110, 52, "Назад", function()
+	local f = ui:block(440, 322, "paper")
+	frame(f, 0, 0, 440, 6, "wine")
+	Print.brand(f, 24, 22, "wine", "paper")
+	label(f, 214, 20, 202, 26, "6 НОЯ  1999    23:47", 15, "pencil", nil, right)
+	frame(f, 24, 57, 392, 1, "ink")
+	label(f, 23, 69, 385, 48, "Ночная смена", 31, "ink", headline)
+	local note = if app.count > 0
+		then "Магазин уже открыт. Загляните в рацию, там есть список дел и журнал смены."
+		else "Отметьтесь у табельных часов в комнате персонала. Если понадоблюсь, я на связи."
+	label(f, 24, 119, 391, 65, note, 19, "ink", Enum.Font.Gotham, nil, true)
+	label(f, 24, 186, 390, 26, "Мэй, управляющая", 16, "wine", bold, right)
+	for n = 0, 38 do
+		frame(f, 24 + n * 10, 229, 6, 1, "pencil")
+	end
+	ui:button(f, 23, 248, 110, 51, "Назад", function()
 		app:go("title")
-	end, nil, Keys.Q)
-	ui:button(f, 141, 209, 269, 52, "Принять смену", function()
+	end, "text", Keys.Q)
+	ui.first = ui:button(f, 149, 248, 267, 51, "Принять смену", function()
 		app:send("join")
 	end, "paper", Keys.Return)
-	ui:reveal(f)
+	if ui.entering then
+		ui:reveal(f)
+	end
 end
 
-local function settings(ui, app)
-	local f = ui:block(436, 418, "night")
-	label(f, 20, 13, 390, 30, "НАСТРОЙКА  /  17-A", 18, "gold")
-	local function option(labelText, y, key, step, lo, hi)
-		local function adjust(n)
-			app.options[key] = math.clamp(math.round(10 * (app.options[key] + n * step)) / 10, lo, hi)
-			app:draw()
-		end
-		label(f, 20, y, 203, 43, labelText, 17, "white", bold)
-		ui:button(f, 230, y, 53, 43, "−", function()
-			adjust(-1)
-		end)
-		label(f, 284, y, 76, 43, tostring(app.options[key]), 18, "mint", nil, center)
-		ui:button(f, 362, y, 53, 43, "+", function()
-			adjust(1)
-		end)
-	end
-	option("Поле зрения", 56, "fov", 5, 60, 90)
-	option("Чувствительность", 108, "sensitivity", 0.2, 0.4, 2)
-	ui:button(
-		f,
-		20,
-		162,
-		395,
-		44,
-		if app.options.motion
-			then "Движение камеры  /  вкл"
-			else "Движение камеры  /  выкл",
-		function()
-			app.options.motion = not app.options.motion
-			app:draw()
-		end
-	)
-	ui:button(
-		f,
-		20,
-		214,
-		395,
-		44,
-		if app.options.low then "Графика  /  экономная" else "Графика  /  полная",
-		function()
-			app.options.low = not app.options.low
-			app:draw()
-		end
-	)
-	ui:button(
-		f,
-		20,
-		266,
-		395,
-		44,
-		if app.options.effects
-			then "Перепады света  /  вкл"
-			else "Перепады света  /  выкл",
-		function()
-			app.options.effects = not app.options.effects
-			app:draw()
-		end
-	)
-	label(
-		f,
-		20,
-		377,
-		395,
-		26,
-		"Изменения действуют до выхода из игры",
-		14,
-		"faded",
-		nil,
-		center
-	)
-	ui:button(f, 20, 318, 191, 50, "Звук и титры", function()
-		app:go("sound")
-	end)
-	ui:button(f, 220, 318, 195, 50, "Назад", function()
-		app:go(if app.state then "play" else "title")
-	end, "on", Keys.Q)
-end
-
-local function sound(ui, app)
-	local f = ui:block(414, 373, "night")
-	label(f, 18, 12, 376, 28, "АУДИО    /    МИКШЕР", 18, "gold")
-	for n, item in
-		{
-			{ "ambience", "Пространство" },
-			{ "foley", "Действия" },
-			{ "radio", "Радио и приборы" },
-		}
-	do
-		local k = item[1]
-		local y = 47 + (n - 1) * 51
-		local function adjust(d)
-			app.options[k] = math.clamp(app.options[k] + d, 0, 10)
-			app:draw()
-		end
-		label(f, 18, y, 185, 45, item[2], 17, "white", bold)
-		ui:button(f, 220, y, 53, 45, "−", function()
-			adjust(-1)
-		end)
-		label(f, 274, y, 68, 45, tostring(app.options[k]), 18, "mint", nil, center)
-		ui:button(f, 343, y, 53, 45, "+", function()
-			adjust(1)
-		end)
-	end
-	ui:button(
-		f,
-		18,
-		205,
-		378,
-		45,
-		if app.options.captions
-			then "Звуковые подсказки  /  вкл"
-			else "Звуковые подсказки  /  выкл",
-		function()
-			app.options.captions = not app.options.captions
-			app:draw()
-		end
-	)
-	label(
-		f,
-		18,
-		255,
-		378,
-		48,
-		app.audioStatus or "Диалоги и поручения всегда видны.",
-		15,
-		"gold",
-		Enum.Font.Gotham,
-		nil,
-		true
-	)
-	ui:button(f, 18, 311, 378, 46, "К настройкам", function()
-		app:go("settings")
-	end, "on", Keys.Q)
-end
 local function play(ui, app)
-	local small = ui.w < 480 * ui.scale
-	local f = ui:block(306, 76, "night", 0, 0, 0.02, 0.02, 0.16)
-	frame(f, 0, 0, 3, 76, "gold")
-	app.clock = label(f, 13, 5, 280, 21, "", 16, "gold")
-	app.goal = label(f, 13, 26, 281, 45, "", 15, "white", bold, nil, true)
-	app.progress = frame(f, 3, 74, 303, 2, "faded")
-	-- Screen center differs from the inset UI center on phones and desktop.
-	app.reticle = ui:block(4, 4, "paper", 0.5, 0.5, 0.5, 0.5, 0.1)
-	local chip = ui:block(292, 50, "night", 0.5, 0.5, 0.5, if ui.h < 390 then 0.604 else 0.638, 0.12)
+	local small = ui.w < 640 * ui.scale
+	local stacked = ui.w < 494 * ui.scale
+	local f = ui:block(323, 80, "black", 0, 0, 0.018, 0.025, 0.18)
+	Print.fade(f, { { 0, 0.01 }, { 0.65, 0.18 }, { 1, 1 } })
+	local dial = Print.stroke(Print.corner(frame(f, 13, 12, 16, 16, "black", 1), 8), "gold", 0, 1.6)
+	frame(dial, 7, 3, 2, 6, "gold")
+	frame(dial, 8, 7, 5, 2, "gold")
+	app.clock = label(f, 39, 3, 79, 34, "", 23, "white", bold)
+	app.condition = label(f, 119, 5, 177, 30, "", 15, "gold", Enum.Font.GothamMedium)
+	app.goal = label(f, 13, 35, 269, 41, "", 16, "white", Enum.Font.GothamMedium, nil, true)
+	Print.stroke(app.goal, "black", 0.48, 1.3)
+	app.reticle =
+		Print.stroke(Print.corner(ui:block(4, 4, "white", 0.5, 0.5, 0.5, 0.5, 0.08), 3), "ink", 0.18, 1.2)
+	local chip = ui:block(289, 47, "black", 0.5, 0.5, 0.5, if ui.h < 390 then 0.603 else 0.637, 0.12)
 	app.chip = chip
-	app.actionButton = ui:button(chip, 1, 1, 290, 48, "", function()
+	local act = ui:button(chip, 0, 0, 289, 47, "", function()
 		app:use()
-	end, "on", Keys.E)
+	end, "quiet", Keys.E)
+	if Print.keycap(act, 11, 11, "E", true) then
+		act.Caption.Position = UDim2.fromOffset(46, 0)
+		act.Caption.Size = UDim2.fromOffset(235, 47)
+	end
+	frame(chip, 0, 45, 289, 2, "gold")
+	app.actionButton = act
 	chip.Visible = false
-	local keys = ui:block(164, 44, "night", 1, 0, 0.98, if small then 0.02 + 82 * ui.scale / ui.h else 0.02)
-	ui:button(keys, 0, 0, 81, 44, Print.hint("Рация", "R"), function()
+	local w, h = if small then 148 else 265, if small then 56 else 46
+	local keys =
+		ui:block(w, h, "black", 1, 0, 0.982, if stacked then 0.025 + 86 * ui.scale / ui.h else 0.025, 0.18)
+	Print.fade(keys, { { 0, 0.39 }, { 0.51, 0.1 }, { 1, 0 } })
+	local first = if small then 67 else 109
+	local function command(x, width, ch, text, fn, key)
+		local btn = ui:button(keys, x, 0, width, h, text, fn, "quiet", key)
+		local caption = btn.Caption
+		caption.Font = Enum.Font.GothamMedium
+		if small then
+			local u = width / 2
+			if ch == "R" then
+				Print.stroke(frame(btn, u - 7, 12, 14, 14, "night", 1), "white", 0, 1.4)
+				frame(btn, u - 6, 7, 2, 6, "white")
+				frame(btn, u - 4, 15, 8, 2, "white")
+				frame(btn, u - 4, 20, 3, 3, "gold")
+			else
+				for i = 0, 2 do
+					frame(btn, u - 9, 11 + i * 6, 18, 1, "white")
+					frame(btn, u + (if i == 1 then 3 else -5), 9 + i * 6, 3, 5, "white")
+				end
+			end
+			caption.Position = UDim2.fromOffset(3, 29)
+			caption.Size = UDim2.fromOffset(width - 6, 21)
+		elseif Print.keycap(btn, 10, 10, ch, true) then
+			caption.Position = UDim2.fromOffset(42, 0)
+			caption.Size = UDim2.fromOffset(width - 50, h)
+		end
+	end
+	command(0, first, "R", "Рация", function()
 		app:go("radio")
-	end, "paper", Keys.R)
-	ui:button(keys, 83, 0, 81, 44, Print.hint("Опции", "M"), function()
+	end, Keys.R)
+	frame(keys, first, 10, 1, h - 20, "line")
+	command(first + 1, w - first - 1, "M", "Настройки", function()
 		app:go("settings")
-	end, nil, Keys.M)
+	end, Keys.M)
 end
 
-local function side(ui, w, h, color)
-	if ui.compact then
-		local f = ui:block(w, h, color, 0.5, 1, 0.5, 0.98, 0.025)
-		local scaler = f:FindFirstChildOfClass("UIScale")
-		scaler.Scale = math.min(scaler.Scale, 0.55 * ui.h / h)
-		return f
-	end
-	return ui:block(w, h, color, 1, 0.5, 0.98, 0.5, 0.025)
-end
-local function cash(ui, app)
-	local c = app.customer
-	local f = side(ui, 316, 336, "night")
-	frame(f, 0, 0, 316, 34, "verdigris")
-	label(f, 14, 2, 288, 30, "MID / 0" .. c.lane .. "     " .. Visitors[c.key].name, 18, "mint")
-	for i, key in c.items do
-		local product = Store.products[key]
-		local scanned = i <= c.scanned
-		local color = if scanned then "mint" elseif i == c.scanned + 1 then "gold" else "faded"
-		local prefix = if scanned then "+ " elseif i == c.scanned + 1 then "> " else "  "
-		label(f, 15, 40 + 24 * (i - 1), 192, 24, prefix .. product[1], 18, color)
-		label(
-			f,
-			212,
-			40 + 24 * (i - 1),
-			86,
-			24,
-			if scanned then Store.money(product[3]) else "--.--",
-			18,
-			color,
-			nil,
-			right
-		)
-	end
-	frame(f, 15, 143, 284, 1, "line")
-	label(f, 15, 148, 125, 36, "ИТОГО", 20, "white", bold)
-	label(f, 143, 148, 155, 36, Store.money(c.total), 25, "mint", nil, right)
-	local lane = "till" .. c.lane
-	if c.scanned < #c.items then
-		label(
-			f,
-			15,
-			190,
-			287,
-			29,
-			"На ленте   /   " .. Store.products[c.items[c.scanned + 1]][2],
-			17,
-			"gold"
-		)
-		ui:button(f, 14, 226, 288, 47, Print.hint("Сканировать", "E"), function()
-			app:send("scan", lane, c.id)
-		end, "on", Keys.E)
-	else
-		label(
-			f,
-			15,
-			190,
-			286,
-			28,
-			if c.tender == "card" then "Подаёт карту" else "Протягивает купюру",
-			17,
-			"gold"
-		)
-		ui:button(f, 14, 226, 140, 47, "1  Наличные", function()
-			app:send("cash", lane, c.id)
-		end, "on", Keys.One)
-		ui:button(f, 160, 226, 142, 47, "2  Карта", function()
-			app:send("card", lane, c.id)
-		end, "on", Keys.Two)
-	end
-	ui:button(f, 14, 282, 288, 40, Print.hint("Оставить кассу", "Q"), function()
-		app:send("cancel")
-	end, nil, Keys.Q)
-end
-
-local function receipt(ui, app)
-	local r = app.slip
-	local f = side(ui, 288, 304, "paper")
-	label(f, 13, 12, 262, 30, "MIDNIGHT  •  17", 22, "ink", headline, center)
-	label(
-		f,
-		19,
-		42,
-		255,
-		21,
-		string.format("ЧЕК   %04d     %s", r.number, Store.time(app.state, r.at)),
-		16,
-		"ink"
-	)
-	for i, k in r.items do
-		local p = Store.products[k]
-		label(f, 19, 52 + i * 23, 159, 23, p[1], 16, "ink")
-		label(f, 178, 52 + i * 23, 90, 23, Store.money(p[3]), 16, "ink", nil, right)
-	end
-	label(f, 19, 173, 250, 29, "ОПЛАЧЕНО     " .. Store.money(r.total), 20, "wine", bold)
-	for i = 1, 57 do
-		frame(f, 17 + i * 4.32, 209, if i % 3 == 0 or i % 7 == 0 then 3 else 1, 19, "ink")
-	end
-	ui:button(f, 18, 242, 252, 44, Print.hint("Убрать чек", "E"), function()
-		app:go("play")
-	end, "paper", Keys.E)
-	ui:reveal(f)
-end
 local function departure(ui, app)
 	local story = Story.outcomes[app.state.outcome]
 	local f = ui:block(469, 94, "night", 0.5, 1, 0.5, 0.94, 0.11)
@@ -428,16 +236,19 @@ local screens = {
 	title = title,
 	brief = brief,
 	play = play,
-	settings = settings,
-	sound = sound,
-	cash = cash,
-	receipt = receipt,
+	settings = Settings.settings,
+	sound = Settings.sound,
+	cash = Register.cash,
+	receipt = Register.receipt,
 	departure = departure,
 	result = result,
 }
 function Interface.draw(app)
 	local ui = app.ui
 	ui:reset()
+	if app.backdrop then
+		app.backdrop:update(app.mode, ui.compact)
+	end
 	local show = screens[app.mode] or Ledger[app.mode] or Devices[app.mode]
 	show(ui, app)
 	if app.mode ~= "play" then
@@ -446,11 +257,10 @@ function Interface.draw(app)
 	local sales = app.mode == "cash" or app.mode == "receipt"
 	local video = app.mode == "video"
 	local toast
-	local w = if ui.w < 550 then 352 else 482
+	local w = if ui.w < 550 then 368 else 548
 	if sales and not ui.compact then
-		local width = if app.mode == "cash" then 316 else 288
-		local height = if app.mode == "cash" then 336 else 304
-		w = math.min(442, (ui.w * 0.95 - width * math.min(ui.scale, (ui.h - 12) / height)) / ui.scale - 8)
+		local size = if app.mode == "cash" then Register.cashSize else Register.slipSize
+		w = math.min(442, (ui.w * 0.95 - size.X * math.min(ui.scale, (ui.h - 12) / size.Y)) / ui.scale - 8)
 		toast = ui:block(w, if w < 270 then 105 else 83, "night", 0, 1, 0.02, 0.98, 0.07)
 	elseif sales then
 		toast = ui:block(w, 78, "night", 0.5, 0, 0.5, 0.013, 0.07)
@@ -472,9 +282,14 @@ function Interface.draw(app)
 		toast = ui:block(w, 72, "night", 0.5, 1, 0.5, 0.97, 0.07)
 	end
 	local h = toast.Size.Y.Offset
+	toast.BackgroundColor3 = Print.rgb("black")
+	Print.fade(toast, { { 0, 1 }, { 0.09, 0.08 }, { 0.5, 0 }, { 0.91, 0.08 }, { 1, 1 } })
+	local inset = math.floor(w * 0.085)
 	app.toast = toast
-	app.speaker = label(toast, 12, 2, w - 24, 20, "", 14, "gold")
-	app.message = label(toast, 12, 21, w - 24, h - 24, "", 16, "white", Enum.Font.Gotham, nil, true)
+	app.speaker = label(toast, inset, 5, w - 2 * inset, 21, "", 15, "gold", bold, center)
+	app.message =
+		label(toast, inset, 23, w - 2 * inset, h - 28, "", 17, "white", Enum.Font.GothamMedium, center, true)
+	Print.stroke(app.message, "black", 0.48, 1.2)
 	toast.Visible = false
 end
 return Interface

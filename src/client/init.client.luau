@@ -33,6 +33,7 @@ do
 end
 for _, key in
 	{
+		"Backdrop",
 		"Camera",
 		"Devices",
 		"Environment",
@@ -44,7 +45,9 @@ for _, key in
 		"Loads",
 		"Print",
 		"Props",
+		"Register",
 		"Scene",
+		"Settings",
 		"Sound",
 		"Weather",
 	}
@@ -92,6 +95,8 @@ local app = {
 	nextLine = 0,
 }
 app.ui = Print.new(app, gui)
+app.backdrop = require(script.Backdrop).new(gui)
+require(script.Settings).connect(app.ui)
 local camera = Camera.new(app)
 local scene = Scene.new(app, map)
 local environment = Environment.new(app, map, scene.fx)
@@ -197,7 +202,7 @@ function app:line(data)
 	if #self.mail >= 4 then
 		table.remove(self.mail, 1)
 	end
-	if not data.tone or data.tone == "talk" or data.tone == "tape" then
+	if not data.tone or data.tone == "talk" or data.tone == "tape" or data.tone == "reject" then
 		self.nextLine = 0
 		table.insert(self.mail, 1, data)
 	else
@@ -428,12 +433,10 @@ Run:BindToRenderStep("Night17.Camera", Enum.RenderPriority.Camera.Value + 1, fun
 		app.target = id
 		app.chip.Visible = id ~= nil
 		if label then
-			app.actionButton.Caption.Text = Print.hint(label, "E")
+			app.actionButton.Caption.Text = label
 		end
-		app.clock.Text = Hud.clock(app.state, now)
+		app.clock.Text, app.condition.Text = Hud.clock(app.state, now)
 		app.goal.Text = Hud.guide(app.state, app.me)
-		app.progress.Size =
-			UDim2.fromOffset(math.clamp((now - app.state.start) / Store.duration, 0, 1) * 303, 2)
 		local cam = workspace.CurrentCamera
 		local center = cam:WorldToScreenPoint(cam.CFrame.Position + cam.CFrame.LookVector * 10)
 		app.reticle.Position = UDim2.fromOffset(center.X, center.Y)

@@ -39,6 +39,9 @@ function Environment.new(app, map, parent)
 	self.bloom.Intensity = 0.14
 	self.bloom.Size = 19
 	self.bloom.Threshold = 1.43
+	self.blur = effect("BlurEffect")
+	self.blur.Size = 8
+	self.blur.Enabled = false
 	self.lens = effect("DepthOfFieldEffect")
 	self.lens.NearIntensity = 0.04
 	self.lens.FarIntensity = 0.095
@@ -112,6 +115,8 @@ function Environment:step(now, dt)
 	Lighting.ExposureCompensation += (g[4] - Lighting.ExposureCompensation) * blend
 	self.air.Density = 0.214 + rain * 0.083 + (if kind == "trace" then 0.044 else 0)
 	self.bloom.Enabled = not low and app.options.effects
+	self.blur.Enabled = not low
+		and (app.mode == "settings" or app.mode == "sound" or app.mode == "brief" or app.mode == "result")
 	self.lens.Enabled = not low and (app.mode == "title" or app.mode == "brief")
 	local t = if s then math.clamp((now - s.start) / Store.duration, 0, 1) else 0
 	Lighting.ClockTime = (23 + 47 / 60 + t * 0.5) % 24
