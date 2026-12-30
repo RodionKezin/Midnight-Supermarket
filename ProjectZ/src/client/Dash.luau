@@ -151,9 +151,11 @@ function Dash.draw(app, root)
 					else Forms[c.form].title
 			)
 		local tutorial = session.spec.mode == "Tutorial"
-		guide.Visible = c.primed or tutorial
+		guide.Visible = c.primed or tutorial or session.spec.goal ~= nil
 		if c.primed then
 			prompt.Text = "Атака!  Смени полосу или нажми «Приём»"
+		elseif session.spec.goal and (not tutorial or session.now > 4) then
+			prompt.Text = session.spec.goal
 		elseif tutorial then
 			local k = app.p.keys
 			local function key(name, word)

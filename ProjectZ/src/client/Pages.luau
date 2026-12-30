@@ -15,7 +15,7 @@ function Pages.sheet(app, root, title, eyebrow, width)
 	K.box(panel, 26, 120, w - 52, 2, K.grey, 0.54)
 	return panel, w
 end
-function Pages.Story(app, root)
+function Pages.Courses(app, root)
 	local panel, w = Pages.sheet(
 		app,
 		root,
@@ -30,11 +30,9 @@ function Pages.Story(app, root)
 	K.button(panel, 24, 470, w - 48, 66, "Учебный заезд   /   Все формы", function()
 		app.send("Tutorial")
 	end, "line")
-	K.button(panel, 24, 556, w - 48, 66, "Главное меню", function()
-		app.send("Mode", "Menu")
-	end, "line")
+	K.button(panel, 24, 556, w - 48, 66, "Назад", app.back, "line")
 end
-Pages.Online = Pages.Story
+Pages.League = Pages.Courses
 function Pages.Results(app, root)
 	if not app.results then
 		return
@@ -61,6 +59,21 @@ function Pages.Results(app, root)
 			"right"
 		)
 	end
+	if res.summary then
+		K.text(
+			panel,
+			28,
+			461,
+			w - 56,
+			87,
+			res.summary.text,
+			18,
+			if res.summary.failed then K.orange else K.mint,
+			K.body,
+			nil,
+			true
+		)
+	end
 	K.button(panel, 22, 562, w - 44, 66, "Вернуться", function()
 		app.send("Return")
 	end, "prime")
@@ -69,6 +82,8 @@ function Pages.install(app)
 	function app.sheet(...)
 		return Pages.sheet(app, ...)
 	end
+	require(script.Parent.Adventure).install(app, Pages)
+	require(script.Parent.Foot).install(app)
 	K.connect(app)
 	function app.open(page)
 		app.page = page
@@ -97,18 +112,28 @@ function Pages.install(app)
 			K.text(root, 0, app.h / 2 - 55, app.w, 110, "Z   /   LEGENDS", 52, K.gold, K.heavy, "center")
 			return
 		end
+		local hub = (app.state == "Story" or app.state == "Online")
+			and app.page ~= "Collection"
+			and app.page ~= "Garage"
+		app.hubUpdate = nil
+		app.hubScene(hub)
+		if hub then
+			app.clearStage()
+		end
 		local render = Pages[if app.intro then "Intro" else app.page or app.state]
 		if app.state == "Race" or app.state == "Watch" then
 			Dash.draw(app, root)
 		elseif render then
 			render(app, root)
-			local entry, form = Front.preview(app)
-			app.show(entry, form)
+			if not hub then
+				local entry, form = Front.preview(app)
+				app.show(entry, form)
+			end
 		end
 	end
-	function app.events.Results(id, rows, index, mode, course)
+	function app.events.Results(id, rows, index, mode, course, summary)
 		app.cue("finish")
-		app.results = { id = id, rows = rows, index = index, mode = mode, course = course }
+		app.results = { id = id, rows = rows, index = index, mode = mode, course = course, summary = summary }
 		app.draw()
 	end
 	function app.events.Sync(p, state, mock)

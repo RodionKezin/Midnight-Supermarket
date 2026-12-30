@@ -15,7 +15,11 @@ function Router.new(send)
 		send(u, "Notice", text)
 	end
 	function app.state(u, state)
+		local prev = u.state
 		u.state = state
+		if app.onState then
+			app.onState(u, prev, state)
+		end
 		app.sync(u)
 	end
 	function actions.Hello(u, version)

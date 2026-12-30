@@ -60,4 +60,31 @@ return function(_, test)
 		click("Вернуться")
 		assert(not app.race)
 	end)
+
+	test("on-foot map, journal, choices and story result", function()
+		app.events.Sync(p, "Story", true)
+		click("Журнал")
+		click("Закрыть")
+		click("Карта")
+		click("Снять метку")
+		assert(app.hubActive)
+		local academy = T.use(T.Z.Config.Atlas).sites.Academy
+		app.nearby = academy
+		app.hubUpdate(academy, 7)
+		click("Действие")
+		click("Пропустить")
+		click("Покажу ему траекторию")
+		local last = D.calls[#D.calls]
+		assert(last[1] == "Talk" and last[2] == "Vow" and last[3] == "Lead")
+		local ok, reply = T.use(T.S.Story).act(p, "Academy", last[2], last[3])
+		assert(ok)
+		app.events.Sync(p, "Story", true)
+		app.events.Story(reply)
+		click("Продолжить")
+		app.nearby = academy
+		app.hubUpdate(academy, 7)
+		click("Действие")
+		click("На старт")
+		assert(D.calls[#D.calls][3] == "Start")
+	end)
 end

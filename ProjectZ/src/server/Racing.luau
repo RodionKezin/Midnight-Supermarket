@@ -132,13 +132,14 @@ function Racing.install(app, frame)
 			if c and c.finish then
 				Analytics.hit("finish", w.mode)
 			end
+			local summary = if c and app.questResult then app.questResult(u, w, c) else nil
 			if c and app.reward then
 				app.reward(u, w, c, rows)
 			end
 			detach(u)
 			u.lastSpec = w.spec
 			app.state(u, "Results")
-			app.send(u, "Results", w.id, rows, index, w.mode, w.spec.course)
+			app.send(u, "Results", w.id, rows, index, w.mode, w.spec.course, summary)
 		end
 	end
 	function app.advance(dt)

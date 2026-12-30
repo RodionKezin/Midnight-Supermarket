@@ -75,6 +75,7 @@ function Vehicle.create(entry, index)
 			crashes = 0,
 			blasts = 0,
 			powers = 0,
+			megaPowers = 0,
 			combo = 0,
 			branches = 0,
 			top = 0,

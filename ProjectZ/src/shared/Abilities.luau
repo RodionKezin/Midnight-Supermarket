@@ -70,6 +70,9 @@ function Abilities.cast(w, c)
 	c.energy -= power.cost
 	c.powerCd = power.cd / (if w.normal then 1 else b.skill)
 	c.stats.powers += 1
+	if c.form == 2 then
+		c.stats.megaPowers += 1
+	end
 	c.effect = power.duration or 1.05
 	c.fx = power.name
 	c.gripBuff = power.grip
