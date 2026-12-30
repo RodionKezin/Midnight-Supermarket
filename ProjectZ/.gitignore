@@ -1,0 +1,6 @@
+*.rbxl*
+*.rbxm*
+sourcemap.json
+.serena/
+*.prof
+*.log

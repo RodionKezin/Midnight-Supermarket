@@ -1,0 +1,58 @@
+{
+  "name": "ProjectZ",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 160,
+        "StreamingTargetRadius": 640,
+        "FallenPartsDestroyHeight": -180
+      },
+      "Launch": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Position": [0, 0, 0],
+          "Size": [14, 1, 14],
+          "Duration": 0,
+          "Neutral": true,
+          "Transparency": 1,
+          "Anchored": true
+        }
+      }
+    },
+    "Players": { "$className": "Players" },
+    "ReplicatedStorage": {
+      "Z": {
+        "$className": "Folder",
+        "Shared": { "$path": "src/shared" },
+        "Config": { "$path": "src/config" },
+        "Command": { "$className": "RemoteEvent" },
+        "Push": { "$className": "RemoteEvent" },
+        "Input": { "$className": "UnreliableRemoteEvent" },
+        "Frame": { "$className": "UnreliableRemoteEvent" }
+      }
+    },
+    "ServerScriptService": { "ZServer": { "$path": "src/server" } },
+    "StarterPlayer": {
+      "$properties": {
+        "CameraMaxZoomDistance": 32,
+        "CameraMinZoomDistance": 5,
+        "EnableMouseLockOption": false
+      },
+      "StarterPlayerScripts": { "ZClient": { "$path": "src/client" } }
+    },
+    "Lighting": {
+      "$properties": {
+        "ClockTime": 15.8,
+        "Brightness": 2.2,
+        "GlobalShadows": true,
+        "Ambient": [0.33, 0.33, 0.44],
+        "OutdoorAmbient": [0.48, 0.48, 0.58],
+        "EnvironmentDiffuseScale": 0.55,
+        "EnvironmentSpecularScale": 0.6
+      }
+    },
+    "SoundService": { "$properties": { "RespectFilteringEnabled": true } }
+  }
+}
