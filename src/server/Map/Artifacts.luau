@@ -73,12 +73,14 @@ local function lobby(root)
 end
 return function(root)
 	lobby(root)
-	for _, cam in Store.cameras do
+	for index, cam in Store.cameras do
 		local eye, target = V.new(table.unpack(cam.eye)), V.new(table.unpack(cam.aim))
 		local pose = CF.lookAt(eye, target)
 		local part = root:part("Camera", V.new(0.85, 0.71, 1.44), pose * CF.new(0, 0, 0.92), "tile", M.Metal)
 		root:part("CCD", V.new(0.64, 0.56, 0.14), pose * CF.new(0, 0, 0.18), "coal")
 		root:part("REC", V.new(0.123, 0.08, 0.06), pose * CF.new(0.21, 0.15, 0.1), "BC4A3F", M.Neon)
-		root:box("Bracket", part.CFrame.Position.X, 10.49, part.CFrame.Position.Z, 0.12, 1.78, 0.12, "iron")
+		local from=part.CFrame.Position
+  local mount=if index==4 then V.new(from.X,9.88,-40.1) else V.new(from.X,if index==1 then 9.88 else 11.49,from.Z)
+  root:rod("Bracket",from+V.new(0,0,.03),mount,.145,"iron")
 	end
 end

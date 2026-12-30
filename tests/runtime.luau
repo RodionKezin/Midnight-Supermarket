@@ -103,12 +103,17 @@ local p = {
 	end,
 	Move = noop,
 }
+local connected={p}
+local peers={}
 local players = {
 	LocalPlayer = p,
+ GetPlayerByUserId=function(_,id)
+  for _,v in connected do if v.UserId==id then return v end end
+ end,
 	PlayerAdded = signal(),
 	PlayerRemoving = signal(),
 	GetPlayers = function()
-		return { p }
+		return connected
 	end,
 }
 local input = {
@@ -185,7 +190,7 @@ env.task = {
 		f(...)
 	end,
 }
-local state, me
+local state, me, currentEpoch
 local function copy(v)
 	if type(v) ~= "table" then
 		return v
@@ -197,8 +202,14 @@ local function copy(v)
 	return t
 end
 r.implementMethod("RemoteEvent", "FireClient", function(remote, target, kind, epoch, s, w)
-	assert(target == p)
 	local data, person = copy(s), copy(w)
+ if target~=p then
+  assert(peers[target])
+  if kind=="state" then peers[target].state,peers[target].me=data,person end
+  if kind=="lobby" then peers[target].count=s end
+  return
+ end
+ currentEpoch=epoch
 	if kind == "state" then
 		state, me = data, person
 	end
@@ -216,9 +227,12 @@ local function press(key)
 	tick(0.3)
 	input.InputBegan:fire({ KeyCode = Enum.KeyCode[key] }, false)
 end
+game.Workspace:SetAttribute('ShiftSeed',17)
 place.import(game.ServerScriptService.Server)
 place.import(game.StarterPlayer.StarterPlayerScripts.Client)
 tick(0.3)
+local localSet=game.Workspace.LocalSet
+local baseCount=#localSet:GetDescendants()
 press("Return")
 press("Return")
 assert(state and state.phase == "intro")
@@ -338,6 +352,7 @@ for _ = 1, 57 do
 	tick(0.25)
 end
 assert(state.phase == "result" and root.Anchored)
+assert(#localSet:GetDescendants()==baseCount,"leaked departure props")
 press("Return")
 assert(state.phase == "intro" and not state.carbon and not me.vote and not state.power)
 press("E")
@@ -345,3 +360,86 @@ assert(state.phase == "work")
 print(
 	"OK · real panel callbacks via test signals, transfer, restock, breaker, CCTV, evidence, vote, ending and replay"
 )
+
+local channel=game.ReplicatedStorage.NightShift
+local function request(who,verb,key,arg,epoch)
+ channel.OnServerEvent:fire(who,verb,key or "",arg or "",epoch or currentEpoch)
+end
+local function join(id)
+ local avatar=char:Clone()
+ avatar.Parent=game.Workspace
+ local peer={Character=avatar,CharacterAdded=signal(),UserId=id}
+ table.insert(connected,peer)
+ peers[peer]={}
+ players.PlayerAdded:fire(peer)
+ request(peer,"join")
+ return peer
+end
+local function disconnect(peer)
+ table.remove(connected,table.find(connected,peer))
+ players.PlayerRemoving:fire(peer)
+ peer.Character:Destroy()
+ peers[peer]=nil
+end
+local b,c,d,fifth=join(15),join(22),join(3),join(123)
+assert(state.team==4 and state.seed==17 and not peers[fifth].state and peers[fifth].count==4)
+for _=1,150 do
+ tick(.25)
+ if state.customers[1] and state.customers[1].mode=="till" then break end
+end
+assert(state.customers[1].mode=="till")
+for _,peer in {b,c} do peer.Character:PivotTo(CF.new(-13,3,21)) end
+request(b,"use","till1","",currentEpoch-1)
+assert(not peers[b].me.till)
+tick(.2)
+request(b,"use","till1")
+request(c,"use","till1")
+assert(peers[b].me.till and not peers[c].me.till)
+tick(.25)
+request(b,"scan","till1",peers[b].me.till)
+request(b,"scan","till1",peers[b].me.till)
+assert(state.customers[1].scanned==1)
+disconnect(b)
+assert(state.team==3 and not state.customers[1].owner)
+request(c,"use","till1")
+assert(peers[c].me.till and peers[c].state.customers[1].scanned==1)
+tick(.25)
+request(c,"scan","till1",peers[c].me.till)
+tick(.2)
+request(c,"cash","till1",peers[c].me.till)
+assert(state.served==1 and state.carbon)
+b=join(15)
+assert(state.team==4 and peers[b].me.slot==2 and not peers[b].me.till)
+b.Character:PivotTo(CF.new(-7,3,-30))
+request(b,"take","stock","1")
+tick(.28)
+assert(state.reserved[1] and localSet:FindFirstChild("Carry_u15"))
+b.Character.Humanoid.Health=0
+tick(.3)
+assert(not state.reserved[1] and not localSet:FindFirstChild("Carry_u15"))
+local second=char:Clone()
+second.Parent=game.Workspace
+b.Character:Destroy()
+b.Character=second
+b.CharacterAdded:fire(second)
+assert(not second.HumanoidRootPart.Anchored)
+request(b,"take","stock","1")
+assert(not state.reserved[1],"should reject stock at spawn")
+tick(.24)
+second:PivotTo(CF.new(-7,3,-30))
+request(b,"take","stock","1")
+assert(state.reserved[1])
+disconnect(b)
+assert(not state.reserved[1])
+for _,peer in {c,d,fifth} do disconnect(peer) end
+assert(state.team==1)
+-- Many consecutive overlapping state changes must not accumulate per-shift instances.
+for i=1,6 do
+ tick(544)
+ assert(state.phase=="result" and #localSet:GetDescendants()==baseCount)
+ press("Return")
+ press("E")
+ for _=1,40 do tick(.27) end
+ assert(state.phase=="work" and #state.customers>0)
+end
+print("OK · real join/remove callbacks with peer doubles, capacity, contention, stale epoch, respawn and replay cleanup")
