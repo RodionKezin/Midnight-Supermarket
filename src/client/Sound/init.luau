@@ -16,6 +16,7 @@ function Sound.new(app, map)
 		levels = {},
 		time = 0,
 		stepTime = 0,
+		printers = {},
 		played = {},
 	}, Sound)
 	self.front = map:FindFirstChild("Door1", true)
@@ -41,7 +42,7 @@ function Sound:play(key, pos, caption)
 	local spec = PCM.spec[key]
 	local now = workspace:GetServerTimeNow()
 	local range = attenuation(workspace.CurrentCamera.CFrame.Position, pos)
-	if range < 0.018 or now - (self.played[key] or -1) < 0.1 then
+	if range < 0.018 or (key ~= "scan" and now - (self.played[key] or -1) < 0.1) then
 		return
 	end
 	self.played[key] = now
@@ -75,6 +76,7 @@ end
 function Sound:sync(prev, s, old, w)
 	if not prev or s.start ~= prev.start then
 		self.played = {}
+		table.clear(self.printers)
 		self.app.effect = nil
 		self.brake = false
 		return
@@ -124,7 +126,7 @@ function Sound:sync(prev, s, old, w)
 				V(Store.counters[i], 4, 16),
 				if cash then "Денежный ящик" else "Карта принята"
 			)
-			self:play("receipt", V(Store.counters[i] + 3.8, 4, 17), "Шорох бумаги")
+			self.printers[i] = workspace:GetServerTimeNow() + Store.printDelay
 		end
 	end
 	if s.incident and not prev.incident then
@@ -140,7 +142,17 @@ function Sound:sync(prev, s, old, w)
 end
 function Sound:step(now, dt)
 	self.output:step(dt)
-	if self.audition then
+	for lane, due in self.printers do
+		if not self.app.state or self.app.state.phase == "result" then
+			self.printers[lane] = nil
+		elseif now >= due then
+			self:play("receipt", V(Store.counters[lane] + 3.8, 4, 17), "Шорох бумаги")
+			self.printers[lane] = nil
+		end
+	end
+	if self.app.mode ~= "sound" then
+		self.audition = nil
+	elseif self.audition then
 		local prev = self.audition
 		self.audition += dt
 		if prev < 0.46 and self.audition >= 0.46 then

@@ -1,5 +1,6 @@
 local Shared = game.ReplicatedStorage.Shared
 local Store = require(Shared.Store)
+local Visitors = require(Shared.Visitors)
 local Paths = require(Shared.Paths)
 local Build = require(Shared.Build)
 local Package = require(Shared.Packaging)
@@ -69,8 +70,16 @@ function Scene.new(app, map)
 	self.loads = Loads.new(fx)
 	for i = 1, 2 do
 		local paper = map:FindFirstChild("Paper" .. i, true)
+		local drawer = {}
+		for _, part in map:FindFirstChild("CashTray" .. i, true):GetChildren() do
+			drawer[part] = part.CFrame
+		end
+		local reader = map:FindFirstChild("Reader" .. i, true)
 		self.stations[i] = {
 			paper = paper,
+			drawer = drawer,
+			reader = reader,
+			red = reader.Color,
 			cf = paper.CFrame,
 			display = map:FindFirstChild("Display" .. i, true).Print.Lettering,
 			lamp = map:FindFirstChild("Lamp" .. i, true),
@@ -86,7 +95,10 @@ function Scene:checkout(i, c, s)
 	local counter = self.stations[i]
 	local x = Store.counters[i]
 	local id = c and c.id
-	if id ~= counter.id then
+	local sameShopper = id == counter.id
+	if not sameShopper then
+		counter.scan = nil
+		counter.reader.Color = counter.red
 		for _, unit in counter.items do
 			unit.model:Destroy()
 		end
@@ -116,6 +128,10 @@ function Scene:checkout(i, c, s)
 			else "SUB TOTAL\n" .. amount
 		counter.lamp.Color = Build.color(if c.owner then "moss" else "mustard")
 		if counter.scanned ~= c.scanned then
+			if sameShopper and c.scanned > counter.scanned and self.app.options.effects then
+				counter.scan = 0.22
+				counter.reader.Color = Build.color("6CDA8E")
+			end
 			for j, unit in counter.items do
 				local delta = j - c.scanned
 				if delta > 0 then
@@ -169,8 +185,28 @@ function Scene:checkout(i, c, s)
 		p.Print.Enabled = printed and true or false
 		if printed then
 			p.Print.Lettering.Text = Store.money(receipt.total) .. "\n ||||| | ||"
-			p.CFrame = counter.cf - V(0, 0.71, 0)
-			Tween:Create(p, TweenInfo.new(0.52, Enum.EasingStyle.Linear), { CFrame = counter.cf }):Play()
+			if workspace:GetServerTimeNow() - printed < 1.5 then
+				if Visitors[receipt.guest].pay == "cash" then
+					counter.open = 0
+				end
+				p.CFrame = counter.cf - V(0, 0.71, 0)
+				local feed = TweenInfo.new(
+					0.52,
+					Enum.EasingStyle.Linear,
+					Enum.EasingDirection.Out,
+					0,
+					false,
+					Store.printDelay
+				)
+				Tween:Create(p, feed, { CFrame = counter.cf }):Play()
+			else
+				p.CFrame = counter.cf
+			end
+		elseif counter.open then
+			counter.open = nil
+			for part, cf in counter.drawer do
+				part.CFrame = cf
+			end
 		end
 	end
 end
@@ -242,6 +278,22 @@ function Scene:step(now, dt)
 		return
 	end
 	for _, lane in self.stations do
+		if lane.scan then
+			lane.scan -= self.frames
+			if lane.scan <= 0 or not self.app.options.effects then
+				lane.scan = nil
+				lane.reader.Color = lane.red
+			end
+		end
+		if lane.open then
+			local t = lane.open + self.frames
+			local fraction = math.clamp(math.min(t / 0.2, (0.59 - t) / 0.17), 0, 1)
+			local offset = V(0, 0, 0.84 * fraction * (2 - fraction))
+			for part, cf in lane.drawer do
+				part.CFrame = cf + offset
+			end
+			lane.open = if t < 0.59 then t else nil
+		end
 		for _, unit in lane.items do
 			advance(unit, self.frames)
 		end

@@ -15,10 +15,18 @@ return function(root, lane)
 	end
 	b:box("Belt", -2.45, 3.13, 0, 4.8, 0.09, 2.73, "rubber", M.Fabric)
 	b:box("Scanner", 0.35, 3.14, -0.5, 1.34, 0.11, 1.5, "ink", M.Glass)
-	b:box("Reader", 0.35, 3.205, -0.5, 0.09, 0.025, 1.22, "AB483A", M.Neon)
+	b:box("Reader" .. lane, 0.35, 3.205, -0.5, 0.09, 0.025, 1.22, "AB483A", M.Neon)
 	b:box("Bagging", 2.96, 3.13, -0.23, 3.65, 0.07, 2.1, "sage", M.Metal)
 	-- CRT, keyboard and the receipt slot leave space for the belt.
 	b:box("Foot", 1.48, 3.43, 1.04, 1.85, 0.54, 1, "iron")
+	local tray = b:section("CashTray" .. lane, 1.48, 3.41, 1.55)
+	tray:box("Front", 0, 0, 0, 1.79, 0.36, 0.08, "tile")
+	tray:box("Grip", 0, 0, 0.06, 0.58, 0.1, 0.06, "iron")
+	tray:box("Insert", 0, -0.05, -0.45, 1.69, 0.24, 0.89, "rubber")
+	for i = 0, 2 do
+		tray:box("Notes", i * 0.53 - 0.53, 0.095, -0.45, 0.42, 0.05, 0.72, if i == 1 then "sage" else "paper")
+		tray:box("Clip", i * 0.53 - 0.53, 0.14, -0.64, 0.055, 0.052, 0.4, "metal", M.Metal)
+	end
 	b:box("Cabinet", 1.48, 4.1, 1.01, 2.29, 1.26, 1.05, "tile", nil, false, A(-0.09, 0, 0))
 	b:box("Bezel", 1.48, 4.11, 1.58, 2.12, 1.04, 0.12, "iron")
 	local screen =

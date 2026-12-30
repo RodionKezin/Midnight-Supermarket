@@ -289,7 +289,7 @@ function Customers.checkout(round, w, lane, verb, arg, now)
 				guest = c.key,
 			}
 			Paths.stop(c, "thanks", now, 3, 0, 1)
-			round:say(w.id, visitor.reply, "tape", visitor.name)
+			round:say(w.id, visitor.reply, "talk", visitor.name)
 			round:onSale(c, now)
 		elseif verb == "card" or verb == "cash" then
 			return false,

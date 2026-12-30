@@ -5,6 +5,7 @@ local Store = {
 	closing = 75,
 	reach = 7.8,
 	counters = { -13, 21 },
+	printDelay = 0.36,
 	spawn = { 10, -32.35 },
 	rows = {
 		{ x = -18, title = "BREAKFAST", color = "884D40" },

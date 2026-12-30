@@ -136,7 +136,7 @@ function Camera:step(dt)
 		local feed = Store.cameras[app.me.feed]
 		cam.CFrame = CFrame.lookAt(V(table.unpack(feed.eye)), V(table.unpack(feed.aim)))
 		cam.FieldOfView = if portrait then 78 else 58
-	elseif app.mode == "cash" then
+	elseif app.mode == "cash" or app.mode == "receipt" then
 		local x = Store.counters[app.lane]
 		cam.CFrame = if portrait
 			then CFrame.lookAt(V(x - 2.1, 9.7, 21.95), V(x - 0.35, 1.27, 16.92))
