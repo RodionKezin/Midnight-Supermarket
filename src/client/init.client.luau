@@ -1,294 +1,446 @@
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local Run = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local RS = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
-local Config = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
-local Route = require(RS.Shared:WaitForChild("Route"))
-local remote = RS:WaitForChild("NightShift")
-local Scene = require(script:WaitForChild("Scene"))
 local gui = Instance.new("ScreenGui")
-gui.Name = "NightUI"
+gui.Name = "Night17"
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 5
+gui.DisplayOrder = 4
+gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
-local rgb = Color3.fromHex
-local ink, panel, mint, white, gray, amber = "091320", "122636", "60F6C6", "F0FAF7", "AEC3CC", "FFC36A"
-local mode, state, box, radio, team
-local reduced = false
-
-local function frame(parent, x, y, w, h, color)
-	local f = Instance.new("Frame")
-	f.Position = UDim2.fromOffset(x, y)
-	f.Size = UDim2.fromOffset(w, h)
-	f.BorderSizePixel = 0
-	f.BackgroundColor3 = rgb(color)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 14)
-	corner.Parent = f
-	f.Parent = parent
-	return f
+local boot = Instance.new("TextLabel")
+boot.Size = UDim2.fromScale(1, 1)
+boot.BackgroundColor3 = Color3.fromHex("10191B")
+boot.TextColor3 = Color3.fromHex("E4D7AE")
+boot.Font = Enum.Font.Code
+boot.TextSize = 20
+boot.TextWrapped = true
+boot.Text = "MIDNIGHT SUPERMARKET\n\nОткрываем магазин…"
+boot.Parent = gui
+local Loading = require(script:WaitForChild("Loading"))
+local function child(parent, key)
+	return Loading.child(parent, key, boot)
 end
-local function text(parent, x, y, w, h, size, color, value)
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Position = UDim2.fromOffset(x, y)
-	l.Size = UDim2.fromOffset(w, h)
-	l.Font = Enum.Font.GothamMedium
-	l.TextSize = size
-	l.TextColor3 = rgb(color)
-	l.TextXAlignment = Enum.TextXAlignment.Left
-	l.Text = value or ""
-	l.Parent = parent
-	return l
+local remote = child(RS, "NightShift")
+local Shared = child(RS, "Shared")
+for _, key in
+	{ "Store", "Focus", "Paths", "Visitors", "Build", "Packaging", "Story", "Assignments", "Vehicle" }
+do
+	child(Shared, key)
 end
-local function button(parent, x, y, w, h, title, cb, secondary)
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.fromOffset(w, h)
-	b.Position = UDim2.fromOffset(x, y)
-	b.BackgroundColor3 = rgb(if secondary then panel else mint)
-	b.TextColor3 = rgb(if secondary then white else ink)
-	b.Font = Enum.Font.GothamBold
-	b.TextSize = 17
-	b.Text = title
-	b.Activated:Connect(cb)
-	Instance.new("UICorner", b)
-	b.Parent = parent
-	return b
+for _, key in
+	{
+		"Backdrop",
+		"Camera",
+		"Devices",
+		"Environment",
+		"Figure",
+		"Finale",
+		"Hud",
+		"Interface",
+		"Ledger",
+		"Loads",
+		"Print",
+		"Props",
+		"Register",
+		"Scene",
+		"Settings",
+		"Sound",
+		"Weather",
+	}
+do
+	child(script, key)
 end
-local function center(w, h)
-	local f = frame(gui, 0, 0, w, h, ink)
-	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.Position = UDim2.fromScale(0.5, 0.5)
-	f.Visible = false
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = rgb("345261")
-	stroke.Parent = f
-	Instance.new("UIScale", f)
-	return f
+for _, key in { "PCM", "Monitor", "Mixer", "Assets", "House", "Output", "Score" } do
+	child(script.Sound, key)
 end
-local function title(parent, value)
-	local l = text(parent, 26, 45, 476, 54, 35, white, value)
-	l.Font = Enum.Font.GothamBlack
-	return l
-end
-local function join()
-	remote:FireServer("join")
+local Store = require(Shared.Store)
+local Focus = require(Shared.Focus)
+local A = require(Shared.Assignments)
+local Camera = require(script.Camera)
+local Print = require(script.Print)
+local Interface = require(script.Interface)
+local Environment = require(script.Environment)
+local Sound = require(script.Sound)
+local Hud = require(script.Hud)
+local Scene = require(script.Scene)
+local map = child(workspace, "BirchFalls")
+while Loading.map(map, boot) == false do
+	map = child(workspace, "BirchFalls")
 end
 
-local menu = center(510, 394)
-local status = text(menu, 28, 18, 460, 24, 15, mint)
-title(menu, "MIDNIGHT")
-text(menu, 28, 94, 450, 32, 21, amber, "S U P E R M A R K E T    /    24")
-local intro = text(
-	menu,
-	28,
-	139,
-	460,
-	96,
-	17,
-	white,
-	"Пять минут до рассвета. Обслужите 3 покупателей,\nраспознайте 2 аномалии и наберите 100 очков.\n\nИщите странности и сообщайте по рации [R].\nБерите коробки на складе за торговыми рядами."
-)
-intro.TextWrapped = true
-local toggle
-toggle = button(menu, 26, 253, 458, 47, "Уменьшить мерцание  ·  нет", function()
-	reduced = not reduced
-	toggle.Text = "Уменьшить мерцание  ·  " .. (if reduced then "да" else "нет")
-end, true)
-local start = button(menu, 26, 314, 458, 55, "НАЧАТЬ СМЕНУ", join)
+local app = {
+	mode = "boot",
+	epoch = 0,
+	count = 0,
+	options = {
+		motion = not GuiService.ReducedMotionEnabled,
+		effects = true,
+		sensitivity = 1,
+		low = false,
+		fov = 75,
+		music = 6,
+		basic = false,
+		ambience = 7,
+		foley = 8,
+		radio = 8,
+		captions = true,
+	},
+	stamps = {},
+	marks = 0,
+	mail = {},
+	nextLine = 0,
+}
+app.ui = Print.new(app, gui)
+app.backdrop = require(script.Backdrop).new(gui)
+require(script.Settings).connect(app.ui)
+local camera = Camera.new(app)
+local scene = Scene.new(app, map)
+local environment = Environment.new(app, map, scene.fx)
+local sound = Sound.new(app, map)
+app.sound = sound
+local sight = RaycastParams.new()
+sight.FilterType = Enum.RaycastFilterType.Include
+sight.FilterDescendantsInstances = { map }
+sight.RespectCanCollide = true
 
-local results = center(510, 386)
-text(results, 28, 18, 450, 25, 15, mint, "06:00    /    ИТОГИ КОМАНДЫ")
-local verdict = title(results, "")
-local stats = text(results, 28, 108, 455, 177, 19, white)
-stats.LineHeight = 1.27
-button(results, 26, 302, 458, 56, "НОВАЯ СМЕНА", join)
-
-local hud = frame(gui, 12, 12, 343, 226, ink)
-hud.BackgroundTransparency = 0.12
-hud.Visible = false
-local hs = Instance.new("UIScale", hud)
-local timer = text(hud, 16, 8, 130, 35, 26, mint)
-timer.Font = Enum.Font.GothamBold
-local points = text(hud, 139, 10, 191, 32, 16, white)
-points.TextXAlignment = Enum.TextXAlignment.Right
-local goal = text(hud, 16, 46, 315, 24, 14, gray)
-local checkout = text(hud, 16, 78, 314, 24, 16, amber)
-local supply = text(hud, 16, 105, 314, 24, 15, white)
-local job = text(hud, 16, 132, 314, 24, 15, white)
-local cargo = text(hud, 16, 158, 314, 21, 14, gray)
-local signal = text(hud, 16, 188, 314, 24, 14, mint)
-local selector = center(510, 365)
-text(selector, 24, 15, 456, 32, 19, mint, "РАЦИЯ   /   Что вы заметили?")
-text(
-	selector,
-	24,
-	48,
-	460,
-	24,
-	15,
-	gray,
-	"Верно +15     Ложная тревога −6     Пауза 8 с"
-)
-for i, name in Config.events do
-	button(selector, 22 + (i - 1) % 2 * 237, 82 + math.floor((i - 1) / 2) * 54, 228, 46, name, function()
-		selector.Visible = false
-		remote:FireServer("report", i)
-	end, true)
+function app:send(verb, id, arg)
+	remote:FireServer(verb, id or "", arg or "", self.epoch)
 end
-button(selector, 22, 303, 465, 44, "ЗАКРЫТЬ", function()
-	selector.Visible = false
-end)
-local function useRadio()
-	if mode == "play" and workspace:GetServerTimeNow() >= radio then
-		selector.Visible = not selector.Visible
+function app:draw()
+	Interface.draw(self)
+end
+function app:go(mode)
+	self.mode = mode
+	if mode == "plan" then
+		self.planAt = workspace.CurrentCamera.CFrame.Position
 	end
-end
-local call = button(gui, 0, 0, 155, 49, "РАЦИЯ  [R]", useRadio)
-call.AnchorPoint = Vector2.new(1, 0)
-call.Position = UDim2.new(1, -12, 0, 12)
-call.Visible = false
-local cs = Instance.new("UIScale", call)
-Input.InputBegan:Connect(function(key, handled)
-	if not handled and key.KeyCode == Enum.KeyCode.R then
-		useRadio()
+	if Input.TouchEnabled then
+		GuiService.TouchControlsEnabled = mode == "play"
 	end
-end)
-
-local toast = frame(gui, 0, 0, 420, 48, panel)
-toast.AnchorPoint = Vector2.new(0.5, 1)
-toast.Position = UDim2.new(0.5, 0, 1, -24)
-toast.Visible = false
-local ts = Instance.new("UIScale", toast)
-local message = text(toast, 8, 0, 404, 48, 16, mint)
-message.TextXAlignment = Enum.TextXAlignment.Center
-local hideAt = 0
-local function notify(value)
-	hideAt = os.clock() + 3
-	message.Text = value
-	toast.Visible = true
-end
-local function layout()
-	local size = gui.AbsoluteSize
-	local scale = math.min(1, (size.X - 20) / 510, (size.Y - 20) / 394)
-	for _, f in { menu, results, selector } do
-		f.UIScale.Scale = scale
-	end
-	hs.Scale = math.min(1, (size.X - 42) / 498, size.Y / 550)
-	cs.Scale = math.min(1, (size.X - 42) / 498)
-	ts.Scale = math.min(1, (size.X - 16) / 420)
-end
-layout()
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
-
-local function updateHud(now)
-	local s = state
-	local seconds = math.max(0, math.ceil(s.finish - now))
-	timer.Text = string.format("%02d:%02d", math.floor(seconds / 60), seconds % 60)
-	points.Text = string.format("%d / 100 оч.   •   %d/4", s.score, team)
-	goal.Text = string.format("Покупки  %d / 3      Аномалии  %d / 2", s.served, s.found)
-	local lines = {}
-	for i, c in s.customers do
-		if c and not c.left and now >= c.start + Route.ready then
-			local detail = if c.hasItem
-				then math.max(0, math.ceil(c.start + Route.ready + Route.patience - now)) .. " с"
-				else Config.shelves[c.shelf]
-			table.insert(lines, "№" .. i .. "  " .. detail)
-		end
-	end
-	checkout.Text = if #lines > 0
-		then "Касса  " .. table.concat(lines, "    ")
-		else "Кассы свободны"
-	local low = {}
-	for i, n in s.stock do
-		if n < 2 then
-			table.insert(low, "0" .. i .. (if n == 0 then "!" else ""))
-		end
-	end
-	supply.Text = if #low == 0
-		then "Полки заполнены"
-		else "Пополнить  " .. table.concat(low, "   ")
-	job.Text = if s.job then Config.jobs[s.job] else "Ждите поручения"
-	cargo.Text = if box
-		then "В руках коробка  →  торец ряда"
-		else "Коробки на складе  •  ! пустая полка"
-	signal.Text = if s.event
-		then "●   Помехи в эфире · осмотрите зал"
-		else "○   Эфир чист"
-	call.Text = if now < radio then "ПАУЗА  " .. math.ceil(radio - now) else "РАЦИЯ  [R]"
+	self.target = nil
+	self:draw()
 end
 
-remote.OnClientEvent:Connect(function(kind, data, a, b, c)
-	if kind == "toast" then
-		notify(data)
+local function selectTarget(now)
+	local char = player.Character
+	local head = char and char:FindFirstChild("Head")
+	if not head then
 		return
 	end
-	if mode == "play" and kind == "play" and state.event and not data.event then
-		selector.Visible = false
-		if data.missed > state.missed then
-			notify("Сигнал потерян   −5")
+	local origin = head.Position
+	local view = workspace.CurrentCamera.CFrame
+	local best, bestLabel, bestScore = nil, nil, -2
+	local function check(id, p)
+		if not Focus.inRange(origin, p) then
+			return
+		end
+		local label = Focus.label(app.state, app.me, id, p)
+		if not label then
+			return
+		end
+		local point = Vector3.new(p.x, p.y, p.z)
+		local delta = point - view.Position
+		local alignment = if delta.Magnitude < 0.05 then 1 else delta.Unit:Dot(view.LookVector)
+		local score = alignment - delta.Magnitude * 0.027
+		if
+			alignment > 0.73
+			and score > bestScore
+			and not workspace:Raycast(origin, point - origin, sight)
+		then
+			best, bestLabel, bestScore = id, label, score
 		end
 	end
-	local changed = mode ~= kind
-	mode = kind
-	menu.Visible = kind == "menu"
-	results.Visible = kind == "result"
-	hud.Visible = kind == "play"
-	call.Visible = hud.Visible
-	if changed then
-		selector.Visible = false
-		local camera = workspace.CurrentCamera
-		camera.CameraType = if hud.Visible then Enum.CameraType.Custom else Enum.CameraType.Scriptable
-		if hud.Visible then
-			camera.CFrame = CFrame.lookAt(Vector3.new(0, 8, 34), Vector3.new(0, 4, 10))
+	for id, p in Store.sites do
+		check(id, p)
+	end
+	for _, c in app.state.customers do
+		check(c.id, Focus.point(app.state, c.id, now))
+	end
+	return best, bestLabel
+end
+
+function app:use()
+	if self.mode ~= "play" then
+		return
+	end
+	local id = selectTarget(workspace:GetServerTimeNow())
+	if id and self.target == id then
+		self:send("use", id)
+	end
+end
+
+function app:menu()
+	self.dismissed = self.epoch
+	self.me, self.state, self.customer, self.report = nil, nil, nil, nil
+	table.clear(self.mail)
+	self.current = nil
+	scene:sync(nil)
+	self:go("title")
+end
+function app:line(data)
+	sound:line(data)
+	if data.panel then
+		if not self.state or self.mode == "result" or self.mode == "departure" then
+			return
+		end
+		if data.panel == "video" and not self.me.feed then
+			return
+		end
+		self.document, self.fromIndex = data.key, false
+		self:go(data.panel)
+		return
+	end
+	if not data.text then
+		return
+	end
+	if self.advice and not data.tone then
+		self.advice.Text = data.text
+		self.resetAdvice = workspace:GetServerTimeNow() + 2.5
+		return
+	end
+	if #self.mail >= 4 then
+		table.remove(self.mail, 1)
+	end
+	if not data.tone or data.tone == "talk" or data.tone == "tape" or data.tone == "reject" then
+		self.nextLine = 0
+		table.insert(self.mail, 1, data)
+	else
+		table.insert(self.mail, data)
+	end
+end
+
+-- Only redraw an open panel when its contents actually change. In particular,
+-- a customer moving to the next waypoint must not steal gamepad selection.
+local function updatePanel(mode, s, w, prev, old)
+	if mode == "stock" or mode == "dock" then
+		if w.carry or (mode == "dock" and (s.freight or not A.isOpen(s, "truck"))) then
+			app:go("play")
+		elseif mode == "stock" then
+			for i, n in s.stock do
+				if prev.stock[i] ~= n or prev.reserved[i] ~= s.reserved[i] then
+					app:draw()
+					break
+				end
+			end
+		end
+	elseif mode == "breaker" then
+		if not s.power then
+			app:go("play")
+		elseif not prev.power or s.power.step ~= prev.power.step then
+			app:draw()
+		end
+	elseif mode == "chiller" then
+		if not A.isOpen(s, "frost") then
+			app:go("play")
+		elseif s.temp ~= prev.temp then
+			app:draw()
+		end
+	elseif mode == "radio" and old.carry and not w.carry then
+		app:go("play")
+	elseif mode == "radio" or mode == "index" or mode == "vote" or mode == "note" then
+		local e, prior = s.incident, prev.incident
+		local changed = (e and e.examined) ~= (prior and prior.examined)
+		if
+			changed
+			or s.team ~= prev.team
+			or s.phase ~= prev.phase
+			or s.saved ~= prev.saved
+			or s.reported ~= prev.reported
+			or s.work ~= prev.work
+			or #s.jobs ~= #prev.jobs
+			or s.beacon ~= prev.beacon
+			or (not s.power) ~= not prev.power
+			or s.votes.ride ~= prev.votes.ride
+			or s.votes.copy ~= prev.votes.copy
+			or s.votes.seal ~= prev.votes.seal
+		then
+			app:draw()
+			return
+		end
+		for k in s.clues do
+			if not prev.clues[k] then
+				app:draw()
+				return
+			end
+		end
+		if mode == "radio" then
+			for i, n in s.stock do
+				if n ~= prev.stock[i] then
+					app:draw()
+					return
+				end
+			end
 		end
 	end
-	state = if hud.Visible then data else nil
-	Scene.sync(state, a)
-	if kind == "menu" then
-		status.Text = if b
-			then "СМЕНА ИДЁТ    /    " .. data .. " ИЗ 4"
-			else "НОЧНАЯ СМЕНА    /    1–4 ИГРОКА"
-		start.Text = if b then "ПРИСОЕДИНИТЬСЯ" else "НАЧАТЬ СМЕНУ"
-	elseif kind == "play" then
-		box, radio, team = a, b, c
-		updateHud(workspace:GetServerTimeNow())
-		if changed then
-			notify("Кассы у входа · склад за рядами")
+end
+local function receiveState(s, w)
+	if s.phase == "result" and app.dismissed == app.epoch then
+		return
+	end
+	local old, previous, prev = app.me, app.state, app.customer
+	app.state, app.me = s, w
+	sound:sync(previous, s, old, w)
+	scene:sync(s)
+	if s.phase == "result" then
+		app.report, app.count = s, 0
+		if not app.stamps[s.outcome] then
+			app.stamps[s.outcome] = true
+			app.marks += 1
 		end
-	elseif kind == "result" then
-		verdict.Text = if data.won then "СМЕНА СДАНА" else "СМЕНА ПРОВАЛЕНА"
-		stats.Text = string.format(
-			"Очки команды     %d / 100\nПокупки     %d / 3      Ушло без покупки     %d\nАномалии     %d / 2      Пропущено     %d\nЛожные вызовы     %d\nПополнений     %d      Поручений     %d",
-			data.score,
-			data.served,
-			data.lost,
-			data.found,
-			data.missed,
-			data.falseCalls,
-			data.restocked,
-			data.jobs
-		)
+		app:go("result")
+	elseif s.phase == "departure" then
+		table.clear(app.mail)
+		app.current = nil
+		if app.mode ~= "departure" then
+			app:go("departure")
+		end
+	elseif w.till then
+		for _, c in s.customers do
+			if c.id == w.till then
+				app.customer, app.lane = c, c.lane
+				if not prev or app.mode ~= "cash" or c.scanned ~= prev.scanned then
+					app:go("cash")
+				end
+				break
+			end
+		end
+	elseif old and old.till then
+		local receipt = s.receipts[app.lane]
+		if receipt and prev and receipt.number == prev.number and receipt.cashier == w.id then
+			app.slip = receipt
+			app:go("receipt")
+		else
+			app:go("play")
+		end
+	elseif w.feed then
+		if
+			app.mode ~= "video"
+			or not old
+			or old.feed ~= w.feed
+			or (not s.power) ~= not previous.power
+			or s.trace ~= previous.trace
+			or s.erased ~= previous.erased
+		then
+			app:go("video")
+		end
+	elseif not old or old.feed or app.mode == "result" then
+		app:go("play")
+	else
+		updatePanel(app.mode, s, w, previous, old)
+	end
+end
+
+remote.OnClientEvent:Connect(function(kind, epoch, data, w)
+	if epoch < app.epoch then
+		return
+	end
+	if epoch ~= app.epoch then
+		table.clear(app.mail)
+		app.epoch, app.me, app.current, app.nextLine = epoch, nil, nil, 0
+		app.customer = nil
+		camera.yaw, camera.pitch = 0, 0
+	end
+	if kind == "line" then
+		app:line(data)
+	elseif kind == "lobby" then
+		if app.mode == "boot" or app.count ~= data or app.state then
+			app.count = data
+			app.state, app.me = nil, nil
+			scene:sync(nil)
+			if
+				app.mode == "settings"
+				or app.mode == "sound"
+				or app.mode == "brief"
+				or app.mode == "result"
+			then
+				app:draw()
+			else
+				app:go("title")
+			end
+		end
+	elseif kind == "state" then
+		receiveState(data, w)
 	end
 end)
 
-local last = 0
-RunService.RenderStepped:Connect(function()
-	local now = workspace:GetServerTimeNow()
-	if mode == "menu" or mode == "result" then
-		local camera = workspace.CurrentCamera
-		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame =
-			CFrame.lookAt(Vector3.new(-27 + math.sin(now * 0.1) * 6, 7, 76), Vector3.new(0, 7, 35))
+Input.InputBegan:Connect(function(input, used)
+	if used or app.mode == "boot" or GuiService.MenuIsOpen or Input:GetFocusedTextBox() then
+		return
 	end
-	if now - last >= 1 / 30 then
-		Scene.step(now, reduced)
-		last = now
+	local key = input.KeyCode
+	if key == Enum.KeyCode.ButtonL1 then
+		key = Enum.KeyCode.R
 	end
-	if toast.Visible and os.clock() >= hideAt then
-		toast.Visible = false
+	if key == Enum.KeyCode.ButtonX then
+		key = Enum.KeyCode.E
+	end
+	if key == Enum.KeyCode.ButtonB then
+		key = Enum.KeyCode.Q
+	end
+	if key == Enum.KeyCode.ButtonY then
+		key = Enum.KeyCode.M
+	end
+	local callback = app.ui.keys[key]
+	if callback then
+		callback()
+	elseif
+		input.UserInputType == Enum.UserInputType.Gamepad1
+		and not GuiService.SelectedObject
+		and app.mode ~= "play"
+	then
+		app.ui:select()
 	end
 end)
-remote:FireServer("sync")
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	if app.mode ~= "boot" then
+		app:draw()
+	end
+end)
+local nextUpdate = 0
+Run:BindToRenderStep("Night17.Camera", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	local now = workspace:GetServerTimeNow()
+	camera:step(dt)
+	scene:step(now, dt)
+	environment:step(now, dt)
+	sound:step(now, dt)
+	if now < nextUpdate then
+		return
+	end
+	nextUpdate = now + 0.08
+	if app.mode == "boot" then
+		return
+	end
+	Hud.notify(app, now)
+	if app.deadline then
+		local s = app.state
+		local left = math.max(0, math.ceil(math.min(s.deciding or math.huge, s.finish - 14) - now))
+		app.deadline.Text = (
+			if s.deciding
+				then "Все ответили. Решение через "
+				else "Осталось до отправки   "
+		)
+			.. left
+			.. " с"
+	elseif app.stamp then
+		local old = app.me.feed == 4 and app.state.trace and not app.state.erased
+		app.stamp.Text = if old then "06 NOV 1989   00:17" else "06 NOV 1999   " .. Store.time(app.state, now)
+	end
+	if app.mode == "play" then
+		local id, label = selectTarget(now)
+		app.target = id
+		app.chip.Visible = id ~= nil
+		if label then
+			app.actionButton.Caption.Text = label
+		end
+		app.clock.Text, app.condition.Text = Hud.clock(app.state, now)
+		app.goal.Text = Hud.guide(app.state, app.me)
+		local cam = workspace.CurrentCamera
+		local center = cam:WorldToScreenPoint(cam.CFrame.Position + cam.CFrame.LookVector * 10)
+		app.reticle.Position = UDim2.fromOffset(center.X, center.Y)
+	end
+end)
+app:send("sync")

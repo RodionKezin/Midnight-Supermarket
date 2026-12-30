@@ -2,19 +2,16 @@
   "name": "Midnight-Supermarket",
   "tree": {
     "$className": "DataModel",
-
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
       }
     },
-
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"
       }
     },
-
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {
@@ -22,45 +19,30 @@
         }
       }
     },
-
     "Workspace": {
       "$properties": {
         "FilteringEnabled": true
-      },
-      "Baseplate": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.38823,
-            0.37254,
-            0.38823
-          ],
-          "Locked": true,
-          "Position": [
-            0,
-            -10.15,
-            0
-          ],
-          "Size": [
-            512,
-            20,
-            512
-          ]
-        }
       }
     },
     "Lighting": {
       "$properties": {
         "Ambient": [
-          0,
-          0,
-          0
+          0.25,
+          0.255,
+          0.28
         ],
-        "Brightness": 2,
+        "Brightness": 1.25,
         "GlobalShadows": true,
         "Outlines": false,
-        "Technology": "ShadowMap"
+        "Technology": "ShadowMap",
+        "ClockTime": 23.78,
+        "OutdoorAmbient": [
+          0.215,
+          0.255,
+          0.33
+        ],
+        "EnvironmentDiffuseScale": 0.35,
+        "EnvironmentSpecularScale": 0.5
       }
     },
     "SoundService": {
