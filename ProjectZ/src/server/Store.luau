@@ -112,7 +112,7 @@ function Store:write(session, release)
 	session.writing = false
 	if record then
 		session.closed, session.untilTime = release, record.untilTime
-		return true
+		return true, nil, snapshot
 	end
 	return false, err
 end

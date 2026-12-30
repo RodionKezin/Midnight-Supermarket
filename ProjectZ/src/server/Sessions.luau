@@ -19,7 +19,10 @@ function Sessions.run(app)
 		while user.slot.writing do
 			task.wait()
 		end
-		local ok, reason = store:write(user.slot, true)
+		local ok, reason, stored = store:write(user.slot, true)
+		if ok and app.saved then
+			app.saved(user, stored)
+		end
 		if not ok then
 			Analytics.hit("saveEnd", reason)
 			warn("Project Z save failed", reason)
@@ -73,7 +76,10 @@ function Sessions.run(app)
 		pending -= 1
 	end
 	local function save(user)
-		local ok, reason = store:write(user.slot, false)
+		local ok, reason, stored = store:write(user.slot, false)
+		if ok and app.saved then
+			app.saved(user, stored)
+		end
 		if ok or not active[user.player] then
 			return
 		end

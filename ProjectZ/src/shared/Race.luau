@@ -1,3 +1,4 @@
+local Competition = require(script.Parent.Competition)
 local Track = require(script.Parent.Track)
 local Checkpoints = require(script.Parent.Checkpoints)
 local Pilots = require(script.Parent.Pilots)
@@ -68,6 +69,9 @@ local function higher(a, b)
 	if a.out ~= b.out then
 		return not a.out
 	end
+	if a.out and b.out and a.cutAt ~= b.cutAt then
+		return (a.cutAt or 0) > (b.cutAt or 0)
+	end
 	if a.gates ~= b.gates then
 		return a.gates > b.gates
 	end
@@ -77,7 +81,7 @@ local function higher(a, b)
 	return a.index < b.index
 end
 function Race.rank(world)
-	table.sort(world.order, higher)
+	Competition.sort(world, higher)
 	for i, c in world.order do
 		c.place = i
 	end
@@ -153,12 +157,20 @@ function Race.step(world, dt)
 		end
 	end
 	Race.rank(world)
+	Competition.tick(world)
+	if world.order[1].finish and not world.endBy then
+		world.endBy = world.now + (if world.mode == "Drift" then 34 else 24)
+	end
+	if world.spec.league and world.endBy and world.now >= world.endBy then
+		world.done = true
+	end
 	if remaining == 0 or time >= world.limit then
 		world.done = true
 	end
 end
 function Race.results(world)
 	Race.rank(world)
+	local totals = Competition.teams(world)
 	local list = {}
 	for i, c in world.order do
 		list[i] = {
@@ -173,6 +185,8 @@ function Race.results(world)
 			out = c.out or false,
 			form = c.stats.highForm,
 			team = c.entry.team,
+			teamWin = c.teamWin,
+			teamScore = if totals then totals[c.entry.team] else nil,
 		}
 	end
 	return list
