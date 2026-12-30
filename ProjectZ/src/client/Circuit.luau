@@ -1,6 +1,7 @@
 local Z = game:GetService("ReplicatedStorage").Z
 local G = require(Z.Shared.Geometry)
 local Track = require(Z.Shared.Track)
+local Landscape = require(script.Parent.Landscape)
 local Circuit = {}
 local C, V, A = CFrame.new, Vector3.new, CFrame.Angles
 local M = Enum.Material
@@ -139,6 +140,7 @@ function Circuit.build(parent, track, origin, quality)
 		end
 		circuit.events[i] = { part = moving, home = loc, event = e }
 	end
+	Landscape.build(circuit, quality)
 	return circuit
 end
 function Circuit.update(o, time, broken, lap)

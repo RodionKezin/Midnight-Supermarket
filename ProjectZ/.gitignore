@@ -4,3 +4,4 @@ sourcemap.json
 .serena/
 *.prof
 *.log
+/review.json

@@ -236,6 +236,43 @@ function Creature.create(parent, id, frame, scale, role, detail, skin)
 			arm("orb", s * 0.08, -1.29, -0.25, 1.08, 1.49, 1.39, alloy, A(0.37, 0, 0), M.Metal)
 			arm("orb", s * 0.12, -1.78, -0.53, 0.94, 0.98, 0.97, b.shade)
 			arm("wedge", s * 0.52, -1.11, 0.13, 0.31, 1.27, 1.25, b.light, A(0.49, 0, -s * 0.53), M.Glass)
+			if b.shape == "dragon" then
+				for j = -1, 1 do
+					arm(
+						"wedge",
+						s * (0.11 + 0.23 * j),
+						-2.21,
+						-0.79,
+						0.19,
+						0.82,
+						0.52,
+						b.crest,
+						A(2.53, 0, 0.09 * j),
+						M.Metal
+					)
+				end
+				arm("wedge", s * 0.41, -0.68, 0.39, 0.34, 1.81, 1.33, b.crest, A(0.42, 0, -0.6 * s))
+			elseif b.shape == "wolf" then
+				arm("orb", s * 0.54, -1.04, -0.48, 0.73, 2.36, 1.89, b.crest, A(0.56, 0.12 * s, 0), M.Metal)
+				for i = -1, 1 do
+					arm(
+						"wedge",
+						s * 0.88,
+						-1 + i * 0.19,
+						-0.39 + i * 0.61,
+						0.29,
+						2.32 - 0.3 * math.abs(i),
+						0.88,
+						b.belly,
+						A(0.34, 0, -s * 0.32),
+						M.Glass
+					)
+				end
+			elseif b.shape == "lynx" then
+				arm("round", s * 0.55, -1.28, -0.4, 0.94, 1.9, 1.9, b.shade, nil, M.Metal)
+				arm("round", s * 1.02, -1.28, -0.4, 0.17, 1.52, 1.52, b.light, nil, M.Neon)
+				arm("round", s * 1.14, -1.28, -0.4, 0.21, 1.04, 1.04, b.crest, nil, M.Metal)
+			end
 		else
 			arm("orb", 0, -0.32, -0.17, 0.71, 1.14, 0.65, b.shade, A(0.52, 0, s * 0.21))
 			arm("orb", s * 0.12, -0.62, -0.53, 0.74, 0.68, 0.78, b.body)
@@ -248,6 +285,16 @@ function Creature.create(parent, id, frame, scale, role, detail, skin)
 				leg("wedge", 0, -1.42, -0.49, 0.76, 1.24, 0.68, alloy, A(-0.11, 0, 0), M.Metal)
 				leg("orb", 0, -2, -0.39, 1.13, 0.77, 1.87, b.shade)
 				leg("box", 0, -2.23, -0.26, 0.89, 0.17, 2.26, b.light, nil, M.Neon)
+				if b.shape == "wolf" then
+					leg("box", s * 0.09, -2.33, 0.08, 0.36, 0.25, 3.6, b.light, nil, M.Neon)
+					leg("wedge", s * 0.09, -2.05, -1.52, 0.41, 0.91, 1.03, b.crest, A(0, math.pi, 0))
+				elseif b.shape == "lynx" then
+					leg("wedge", s * 0.51, -1.12, 0.41, 0.29, 1.53, 1.69, b.crest, A(0.54, 0, -s * 0.28), M.Metal)
+				elseif b.shape == "dragon" then
+					for j = -1, 1 do
+						leg("wedge", j * 0.29, -2.07, -1.19, 0.28, 0.36, 0.93, ivory)
+					end
+				end
 			else
 				leg("orb", 0, -0.16, 0, 0.89, 0.94, 1.06, b.body)
 				leg("orb", 0, -0.57, -0.28, 0.91, 0.72, 1.36, b.shade)
@@ -312,7 +359,12 @@ function Creature.pose(actor, cf, time, state, speed, close)
 			)
 		elseif joint.kind == "arm" then
 			rot = A(
-				if seated then 0.83 elseif soar then -1.06 else -0.72 * phase,
+				if seated
+					then 0.83
+					elseif soar then -1.06
+					elseif z and quick then -0.94 * phase + 0.58
+					elseif glide then 0.64
+					else -0.72 * phase,
 				0,
 				s
 					* (
