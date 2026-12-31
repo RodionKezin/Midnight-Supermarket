@@ -61,7 +61,26 @@ local function place(u)
 		h.WalkSpeed = 21
 	end
 end
+function World.visit(p, id)
+	if not Atlas.sites[id] then
+		return false
+	end
+	local key = "visit_" .. id
+	if p.story.flags[key] then
+		return false
+	end
+	p.story.flags[key] = true
+	local count = 0
+	for _, site in Atlas.order do
+		if p.story.flags["visit_" .. site] then
+			count += 1
+		end
+	end
+	p.stats.visits = count
+	return true
+end
 function World.install(app)
+	app.visit = World.visit
 	Kingdom.build(workspace)
 	function app.discover(now)
 		for _, u in app.players do
@@ -77,13 +96,21 @@ function World.install(app)
 				u.ring = 0
 				continue
 			end
+			local site, distance = Atlas.closest(root.Position, u.region)
+			local fresh = distance <= 15 and not Atlas.available(u.p, site.id)
+			local marked = distance <= 15 and World.visit(u.p, site.id)
 			local message, found = Trails.sample(u, root.Position, now)
 			if found then
 				if app.progress then
 					app.progress(u)
 				end
-				app.sync(u)
 				app.send(u, "Bond")
+			end
+			if marked or found then
+				app.sync(u)
+			end
+			if fresh and not message then
+				message = "Открыт переход • " .. site.name
 			end
 			if message then
 				app.note(u, message)
@@ -179,13 +206,7 @@ function World.install(app)
 		if dest.region ~= u.region and dest.kind ~= "station" then
 			return
 		end
-		if
-			not u.p.story.flags["visit_" .. id]
-			and id ~= "Academy"
-			and id ~= "Station"
-			and id ~= "Landing"
-			and id ~= "Stadium"
-		then
+		if not Atlas.available(u.p, id) then
 			app.note(u, "Сначала доберись до этого места пешком")
 			return
 		end
@@ -195,10 +216,7 @@ function World.install(app)
 		if app.near(u) ~= id then
 			return
 		end
-		local visited = "visit_" .. id
-		if not u.p.story.flags[visited] then
-			u.p.story.flags[visited] = true
-			u.p.stats.visits = (u.p.stats.visits or 0) + 1
+		if World.visit(u.p, id) then
 			app.sync(u)
 		end
 		app.note(u, "На карте открыта точка «" .. Atlas.sites[id].name .. "»")

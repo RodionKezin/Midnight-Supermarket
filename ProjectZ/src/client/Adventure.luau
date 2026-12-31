@@ -1,6 +1,7 @@
 local Z = game:GetService("ReplicatedStorage").Z
 local K = require(script.Parent.Kit)
 local Atlas = require(Z.Config.Atlas)
+local AtlasMap = require(script.Parent.AtlasMap)
 local Chapters = require(Z.Config.Chapters)
 local Adventure = {}
 local function where(d)
@@ -171,6 +172,10 @@ function Adventure.Journal(app, root)
 	K.button(panel, 26, 557, w - 52, 66, "Закрыть", app.back, "line")
 end
 function Adventure.Map(app, root)
+	local function locate(id)
+		app.pin = id
+		app.back()
+	end
 	local panel, w =
 		app.sheet(root, Atlas.regions[app.region].name, "АТЛАС    /    ПУТЕВАЯ МЕТКА", 687)
 	local i = 0
@@ -180,23 +185,21 @@ function Adventure.Map(app, root)
 			continue
 		end
 		local y = 119 + i * 43
-		local visited = app.p.story.flags["visit_" .. id]
-			or site.kind == "station"
-			or id == "Stadium"
-			or id == "Academy"
+		local visited = Atlas.available(app.p, id)
 		K.button(panel, 23, y, w - 188, 41, site.name, function()
-			app.pin = id
-			app.back()
+			locate(id)
 		end, "line", if app.pin == id then "◆" else tostring(i + 1))
 		if visited then
 			K.button(panel, w - 155, y, 133, 41, "Перейти", function()
 				app.send("Travel", id)
-			end, "dark")
+			end, "dark").Name = "Travel_"
+				.. id
 		else
 			K.text(panel, w - 155, y, 133, 41, "пешком", 17, K.grey, K.body, "center")
 		end
 		i += 1
 	end
+	AtlasMap.draw(app, root, locate, Adventure.goal(app))
 	local hints = {}
 	for _, item in Atlas.runes do
 		if app.region == item.region and not app.p.stats["rune_" .. item.id] then

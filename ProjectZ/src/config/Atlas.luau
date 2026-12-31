@@ -164,6 +164,16 @@ site("Spring", "Frontier", "Тёплый источник", 27, 70, nil, "pool",
 site("Crater", "Frontier", "Кромка кратера", 88, -4, "Rei", "arena", 93)
 site("Shrine", "Frontier", "Печать Z", 54, -86, "Orr", "ruins", 139)
 site("Pit", "Frontier", "Лавовая шахта", -64, 74, nil, "mine", -43)
+function Atlas.available(p, id)
+	local site = Atlas.sites[id]
+	return site ~= nil
+		and (
+			site.kind == "station"
+			or id == "Stadium"
+			or id == "Academy"
+			or p.story.flags["visit_" .. id] == true
+		)
+end
 function Atlas.closest(point, region)
 	local near, dist = nil, math.huge
 	for _, id in Atlas.order do

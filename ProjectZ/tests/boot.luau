@@ -186,6 +186,39 @@ return function(_, test)
 		tick(0.15)
 		assert(state == "Story" and not p.Character.PrimaryPart.Anchored)
 	end)
+	test("server opens a point after walking, rejects jumps and restores the garage exit pad", function()
+		local atlas = t.use(z.Config.Atlas)
+		local body = p.Character.PrimaryPart
+		local start = body.Position
+		local bay = atlas.sites.Workshop.spawn.Position
+		body.Position = atlas.sites.Garage.spawn.Position
+		tick(0.2)
+		assert(not latest.story.flags.visit_Garage and (body.Position - start).Magnitude < 0.01)
+		for i = 1, 24 do
+			body.Position = start:Lerp(bay, i / 24)
+			body.CFrame = r.CFrame.new(body.Position)
+			tick(0.2)
+		end
+		assert(latest.story.flags.visit_Workshop)
+		click("Действие")
+		tick(0.2)
+		assert(state == "GarageWalk")
+		click("Мастерская")
+		tick(0.05)
+		click("К гаражу")
+		click("Выйти из гаража")
+		tick(0.2)
+		assert(state == "Story" and (body.Position - bay).Magnitude < 0.01)
+		click("Карта")
+		click("Travel_Academy")
+		assert((body.Position - start).Magnitude < 0.01)
+		for _ = 1, 5 do
+			tick(0.2)
+		end
+		click("Карта")
+		click("Travel_Workshop")
+		assert((body.Position - bay).Magnitude < 0.01)
+	end)
 	test("two profiles reach ranked via public queue, departure settles only once", function()
 		local version = t.use(z.Config.Rules).Protocol
 		peer = r.Instance.new("Player")

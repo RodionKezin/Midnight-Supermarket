@@ -21,6 +21,7 @@ for _, name in
 		"garage",
 		"companions",
 		"trails",
+		"maps",
 		"progression",
 		"ghost",
 		"sessions",

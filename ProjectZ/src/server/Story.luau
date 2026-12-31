@@ -153,7 +153,7 @@ function Story.install(app)
 		if not ok then
 			return
 		end
-		u.p.story.flags["visit_" .. site] = true
+		app.visit(u.p, site)
 		if reply.spec then
 			app.start({ u }, reply.spec)
 			return
