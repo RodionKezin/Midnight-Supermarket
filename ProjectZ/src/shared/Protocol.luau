@@ -32,7 +32,7 @@ local Specs: { [string]: { string } } = {
 	Profile = { "int" },
 	Trial = {},
 	Tutorial = {},
-	Photo = {},
+	Bond = {},
 }
 local Protocol = {}
 function Protocol.integer(n: any): boolean

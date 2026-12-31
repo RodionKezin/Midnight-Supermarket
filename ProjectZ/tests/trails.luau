@@ -1,0 +1,33 @@
+return function(T, test)
+	local A = T.use(T.Z.Config.Atlas)
+	local P, Trails = T.use(T.S.Profile), T.use(T.S.Trails)
+	test("timed gates ordered and unique across hubs", function()
+		local u = { p = P.fresh(), state = "Story", region = "Capital" }
+		assert(P.starter(u.p, "Ignis"))
+		Trails.sample(u, A.gates[5], 0)
+		assert(not u.ring)
+		Trails.sample(u, A.gates[1], 1)
+		Trails.sample(u, A.gates[2], 1.01)
+		assert(u.ring == 1)
+		Trails.sample(u, A.gates[2], 10)
+		assert(u.ring == 0)
+		for i = 1, 2 do
+			u.state = if i == 1 then "Online" else "Story"
+			for j, v in A.gates do
+				Trails.sample(u, v, 12 * i + j * 0.6)
+			end
+			u.p = P.read(u.p)
+			assert(u.p.stats.runes == 1 and u.p.beasts.Ignis.trust == 1)
+		end
+		for _, item in A.runes do
+			local pos = item.point + A.regions[item.region].center
+			u.region = item.region
+			u.state = "Menu"
+			assert(not Trails.sample(u, pos, 40))
+			u.state = "Online"
+			assert(Trails.sample(u, pos, 40))
+			assert(not Trails.sample(u, pos, 41))
+		end
+		assert(u.p.stats.runes == 4 and u.p.wallet.crystals == 4)
+	end)
+end

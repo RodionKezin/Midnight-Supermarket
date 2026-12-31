@@ -12,6 +12,7 @@ require(script:WaitForChild("RaceView")).install(app)
 require(script:WaitForChild("Audio")).install(app)
 require(script:WaitForChild("Effects")).install(app)
 require(script:WaitForChild("Stage")).install(app)
+require(script:WaitForChild("Companions")).install(app)
 require(script:WaitForChild("Pages")).install(app)
 push.OnClientEvent:Connect(function(name, ...)
 	local handler = app.events[name]
@@ -27,6 +28,7 @@ game:GetService("RunService"):BindToRenderStep("Legends", Enum.RenderPriority.Ca
 	end
 	app.bayStep(dt)
 	app.footStep(dt)
+	app.companions(dt)
 	app.effects(dt)
 end)
 while not app.p do

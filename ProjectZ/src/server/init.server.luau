@@ -19,9 +19,14 @@ require(script.Inventory).install(app)
 require(script.Garages).install(app, workspace, function(player, id)
 	return player:IsFriendsWithAsync(id)
 end)
-local budget = 0
+local budget, survey = 0, 0
 game:GetService("RunService").Heartbeat:Connect(function(dt)
 	budget += dt
+	survey += dt
+	if survey >= 0.115 then
+		survey = 0
+		app.discover(os.clock())
+	end
 	if budget > 0.7 then
 		budget = 0
 		app.checkBounds()
@@ -35,6 +40,9 @@ function app.arrive(u)
 	u.player:SetAttribute("ZLoaded", true)
 end
 function app.depart(u)
+	if u.partsConn then
+		u.partsConn:Disconnect()
+	end
 	if u.spawnConn then
 		u.spawnConn:Disconnect()
 	end

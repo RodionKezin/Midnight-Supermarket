@@ -108,6 +108,33 @@ local Atlas = {
 	},
 	sites = {},
 }
+Atlas.gates = {}
+for i = 1, 5 do
+	Atlas.gates[i] = V(-37 - i * 12, 4.32, -9 + math.sin(i * 1.25) * 2.99)
+end
+Atlas.runes = {
+	{
+		id = "Dawn",
+		region = "Capital",
+		point = V(-41, 3.5, -111),
+		name = "Рассвет",
+		hint = "За дворцовой аркой",
+	},
+	{
+		id = "Mine",
+		region = "Frontier",
+		point = V(-99, 3.5, 113),
+		name = "Уголь",
+		hint = "В пещере у шахты",
+	},
+	{
+		id = "Steam",
+		region = "Frontier",
+		point = V(33, 3.5, 121),
+		name = "Пар",
+		hint = "В термальных купелях",
+	},
+}
 local function site(id, region, name, x, z, npc, kind, yaw)
 	local at = Atlas.regions[region].center + V(x, 0.5, z)
 	local cf = CFrame.new(at) * CFrame.Angles(0, math.rad(yaw), 0)

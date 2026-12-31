@@ -9,6 +9,9 @@ function Router.new(send)
 	local app = { players = {}, handlers = {}, send = send }
 	local actions = app.handlers
 	function app.sync(u)
+		if app.profileChanged then
+			app.profileChanged(u)
+		end
 		send(u, "Sync", Data.view(u.p), u.state, u.mock)
 	end
 	function app.note(u, text)

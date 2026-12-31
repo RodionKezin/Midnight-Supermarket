@@ -1,6 +1,7 @@
 local Z = game:GetService("ReplicatedStorage").Z
 local Atlas = require(Z.Config.Atlas)
 local Kingdom = require(script.Parent.Kingdom)
+local Trails = require(script.Parent.Trails)
 local World = {}
 local function walking(state)
 	return state == "Story" or state == "Online"
@@ -40,6 +41,54 @@ local function place(u)
 end
 function World.install(app)
 	Kingdom.build(workspace)
+	function app.discover(now)
+		for _, u in app.players do
+			if not walking(u.state) or not u.ready then
+				continue
+			end
+			local root = rootOf(u)
+			if not root then
+				continue
+			end
+			local message, found = Trails.sample(u, root.Position, now)
+			if found then
+				if app.progress then
+					app.progress(u)
+				end
+				app.sync(u)
+				app.send(u, "Bond")
+			end
+			if message then
+				app.note(u, message)
+			end
+		end
+	end
+	local physics = game:GetService("PhysicsService")
+	if not physics:IsCollisionGroupRegistered("Pilots") then
+		physics:RegisterCollisionGroup("Pilots")
+	end
+	physics:CollisionGroupSetCollidable("Pilots", "Pilots", false)
+	function app.profileChanged(u)
+		u.player:SetAttribute("Buddy", u.p.beast)
+		u.player:SetAttribute("BuddySkin", u.p.look.skin)
+	end
+	function app.handlers.Bond(u)
+		if not walking(u.state) or not rootOf(u) or not u.p.beasts[u.p.beast] or os.clock() < (u.petAt or 0) then
+			return
+		end
+		u.petAt = os.clock() + 3
+		local key = "greet_" .. u.p.beast
+		if not u.p.stats[key] then
+			u.p.stats[key] = 1
+			u.p.beasts[u.p.beast].trust += 1
+			if app.progress then
+				app.progress(u)
+			end
+			app.sync(u)
+			app.note(u, "Напарник отозвался. Доверие +1")
+		end
+		app.send(u, "Bond")
+	end
 	function app.near(u)
 		if not walking(u.state) then
 			return nil
@@ -59,6 +108,7 @@ function World.install(app)
 		if not site then
 			return
 		end
+		u.ring = 0
 		u.pad, u.region = id, site.region
 		u.player:SetAttribute("Region", u.region)
 		place(u)
@@ -127,6 +177,18 @@ function World.install(app)
 		u.region, u.pad = "Capital", "Academy"
 		u.player:SetAttribute("Region", u.region)
 		local function character(char)
+			local function assign(piece)
+				if piece:IsA("BasePart") then
+					piece.CollisionGroup = "Pilots"
+				end
+			end
+			if u.partsConn then
+				u.partsConn:Disconnect()
+			end
+			u.partsConn = char.DescendantAdded:Connect(assign)
+			for _, piece in char:GetDescendants() do
+				assign(piece)
+			end
 			local root = char:WaitForChild("HumanoidRootPart", 12)
 			local h = char:WaitForChild("Humanoid", 12)
 			if root and h and app.players[u.player] == u and u.player.Character == char then

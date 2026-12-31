@@ -7,7 +7,20 @@ local function test(label, body)
 	n += 1
 end
 for _, name in
-	{ "core", "racing", "network", "geometry", "forms", "music", "screens", "adventure", "online", "garage" }
+	{
+		"core",
+		"racing",
+		"network",
+		"geometry",
+		"forms",
+		"music",
+		"screens",
+		"adventure",
+		"online",
+		"garage",
+		"companions",
+		"trails",
+	}
 do
 	local start = n
 	require("./" .. name)(T, test)

@@ -6,7 +6,30 @@ return function(T, test)
 	test("world map, NPCs and interactable pads", function()
 		local root = use(S.Kingdom).build(T.r.Instance.new("Folder"))
 		local n = 0
+		local function clear(zone, point, id)
+			for _, block in root[zone]:GetDescendants() do
+				if not block:IsA("BasePart") or not block.CanCollide then
+					continue
+				end
+				local p = block.CFrame:PointToObjectSpace(point)
+				local h = block.Size * 0.5
+				local inside = math.abs(p.X) < h.X + 0.85
+					and math.abs(p.Z) < h.Z + 0.85
+					and math.abs(p.Y) < h.Y + 0.85
+				assert(
+					not inside,
+					id .. " intersects " .. block:GetFullName() .. " at " .. tostring(block.CFrame.Position)
+				)
+			end
+		end
+		for i, target in Atlas.gates do
+			clear("Capital", target, "gate " .. i)
+		end
+		for _, target in Atlas.runes do
+			clear(target.region, Atlas.regions[target.region].center + target.point, target.id)
+		end
 		for id, site in Atlas.sites do
+			clear(site.region, site.spawn.Position, id)
 			local marker = root[site.region][id]
 			if site.npc then
 				n += 1

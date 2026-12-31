@@ -46,7 +46,14 @@ function Foot.install(app)
 		local pos = hrp.Position
 		local near, dist = Atlas.closest(pos, app.region)
 		app.nearby = if dist < 15.5 then near else nil
-		if app.page == "Dialogue" and app.sceneSite and app.p.settings.cuts then
+		if app.page == "Photo" then
+			local center = hrp.CFrame * C(1.55, -0.31, -0.4)
+			local eye = center * A(0, app.photoyaw or 0, 0) * C(0, 2.45, -(if app.vertical then 19 else 11))
+			cam.CameraType = Enum.CameraType.Scriptable
+			cam.FieldOfView = 43
+			cam.CFrame = CFrame.lookAt(eye.Position, center.Position)
+			cam.Focus = center
+		elseif app.page == "Dialogue" and app.sceneSite and app.p.settings.cuts then
 			local f = app.sceneSite.cf
 			local pivot = f * C(0, 3.7, 0)
 			local eye = f * C(3.8 + math.sin(timer * 0.74) * 0.67, 4.8, -9)

@@ -94,6 +94,12 @@ function Adventure.Home(app, root)
 			app.open(link[2])
 		end, if i == 1 then "prime" else "dark")
 	end
+	K.button(root, 8, 157, 215, 53, "Позвать", function()
+		app.send("Bond")
+	end, "dark")
+	K.button(root, 8, 217, 215, 53, "Фото", function()
+		app.open("Photo")
+	end, "line")
 	local button = K.button(root, w / 2 - 168, h - 152, 336, 72, "Действие", function()
 		visit(app)
 	end, "prime")
@@ -173,7 +179,7 @@ function Adventure.Map(app, root)
 		if site.region ~= app.region then
 			continue
 		end
-		local y = 134 + i * 44
+		local y = 119 + i * 43
 		local visited = app.p.story.flags["visit_" .. id]
 			or site.kind == "station"
 			or id == "Stadium"
@@ -191,6 +197,27 @@ function Adventure.Map(app, root)
 		end
 		i += 1
 	end
+	local hints = {}
+	for _, item in Atlas.runes do
+		if app.region == item.region and not app.p.stats["rune_" .. item.id] then
+			table.insert(hints, item.hint)
+		end
+	end
+	if app.region == "Capital" and not app.p.stats.rune_Comet then
+		table.insert(hints, "Пять колец у Академии")
+	end
+	K.text(
+		panel,
+		23,
+		509,
+		w - 46,
+		40,
+		"Руны  " .. (app.p.stats.runes or 0) .. "/4     " .. table.concat(hints, "   ·   "),
+		16,
+		K.gold,
+		K.body,
+		"center"
+	)
 	K.button(panel, 24, 552, w / 2 - 30, 68, "Снять метку", function()
 		app.pin = nil
 		app.back()
@@ -318,7 +345,18 @@ function Adventure.After(app, root)
 	end
 	K.button(card, 24, 211, w - 48, 60, "Продолжить", app.back, "prime")
 end
+function Adventure.Photo(app, root)
+	local w = app.w
+	K.button(root, w - 185, 12, 171, 54, "Закрыть", app.back, "line")
+	K.button(root, 15, 12, 67, 54, "‹", function()
+		app.photoyaw = (app.photoyaw or 0) - 0.45
+	end, "bare")
+	K.button(root, 94, 12, 67, 54, "›", function()
+		app.photoyaw = (app.photoyaw or 0) + 0.45
+	end, "bare")
+end
 function Adventure.install(app, pages)
+	pages.Photo = Adventure.Photo
 	app.region = "Capital"
 	pages.Story, pages.Online = Adventure.Home, Adventure.Home
 	for _, k in { "Map", "Journal", "HubMenu", "Dialogue", "After" } do
@@ -357,7 +395,11 @@ function Adventure.install(app, pages)
 				app.back()
 			end
 		elseif app.state == "Story" or app.state == "Online" then
-			if key == "E" or key == "ButtonX" then
+			if key == "B" then
+				app.send("Bond")
+			elseif key == "P" then
+				app.open("Photo")
+			elseif key == "E" or key == "ButtonX" then
 				visit(app)
 			elseif key == "J" and app.state == "Story" then
 				app.open("Journal")

@@ -1,3 +1,4 @@
+local Districts = require(script.Parent.Districts)
 local Z = game:GetService("ReplicatedStorage").Z
 local G = require(Z.Shared.Geometry)
 local Arch = require(Z.Shared.Architecture)
@@ -125,6 +126,7 @@ function Kingdom.build(parent)
 	local root = G.group(parent, "Kingdom")
 	for name, region in Atlas.regions do
 		local district = G.group(root, name)
+		Districts.build(district, name)
 		local f = C(region.center)
 		local hot = name == "Frontier"
 		G.post(
