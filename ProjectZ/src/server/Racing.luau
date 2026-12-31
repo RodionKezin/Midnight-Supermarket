@@ -18,6 +18,7 @@ function Racing.entry(u)
 		look = table.clone(p.look),
 		formLimit = bond.form,
 		talents = table.clone(bond.skills),
+		motor = p.stats["motor_" .. p.car] or 0,
 		assist = p.settings.assist,
 		trust = bond.trust,
 		rating = p.online.rating,
@@ -160,14 +161,12 @@ function Racing.install(app, frame)
 			end
 			local standing = if c then Rating.result(u, w, c, false) else nil
 			local summary = if c and app.questResult then app.questResult(u, w, c) else nil
-			if c and app.reward then
-				app.reward(u, w, c, rows)
-			end
+			local reward = if c and app.reward then app.reward(u, w, c) else nil
 			detach(u)
 			u.lastSpec = w.spec
 			u.watched = index == 0
 			app.state(u, "Results")
-			app.send(u, "Results", w.id, rows, index, w.mode, w.spec.course, summary, standing)
+			app.send(u, "Results", w.id, rows, index, w.mode, w.spec.course, summary, standing, reward)
 		end
 	end
 	function app.advance(dt)

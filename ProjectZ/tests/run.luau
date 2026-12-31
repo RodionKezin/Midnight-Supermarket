@@ -20,6 +20,7 @@ for _, name in
 		"garage",
 		"companions",
 		"trails",
+		"progression",
 	}
 do
 	local start = n

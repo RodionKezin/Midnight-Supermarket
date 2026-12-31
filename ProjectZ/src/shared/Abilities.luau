@@ -70,6 +70,14 @@ function Abilities.cast(w, c)
 	c.energy -= power.cost
 	c.powerCd = power.cd / (if w.normal then 1 else b.skill)
 	c.stats.powers += 1
+	local relay = if w.normal then 0 else (c.entry.talents and c.entry.talents.relay or 0)
+	if relay > 0 then
+		for _, r in w.cars do
+			if r == c or (friends(c, r) and not r.out and not r.finish and math.abs(c.s - r.s) < 50) then
+				Vehicle.charge(r, 3 * relay)
+			end
+		end
+	end
 	if c.form == 2 then
 		c.stats.megaPowers += 1
 	end

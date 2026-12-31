@@ -65,6 +65,7 @@ end
 function Evolution.step(w, c, dt)
 	local b = Beasts[c.entry.beast]
 	local skills = talents(c, w)
+	local motor = if w.normal then 0 else (c.entry.motor or 0)
 	if not c.flight then
 		c.flight = 0
 		c.capacity = if w.normal then 100 else b.battery + 5 * (skills.energy or 0)
@@ -103,7 +104,12 @@ function Evolution.step(w, c, dt)
 	local f = Forms[c.form]
 	local ease = 1 - math.exp(-dt * 5)
 	approach(c, "pace", f.speed * (if w.normal then 1 else b.speed) + pace + (c.paceBuff or 0), ease)
-	approach(c, "accel", f.accel * (if w.normal then 1 else b.accel) + 0.035 * (skills.launch or 0), ease)
+	approach(
+		c,
+		"accel",
+		f.accel * (if w.normal then 1 else b.accel) + 0.035 * (skills.launch or 0) + 0.018 * motor,
+		ease
+	)
 	approach(c, "grip", f.grip * (if w.normal then 1 else b.grip) + grip + (c.gripBuff or 0), ease)
 	approach(c, "mass", f.mass, ease)
 	approach(c, "steering", f.turn * (if w.normal then 1 else b.turn) + steer + 0.03 * (skills.tech or 0), ease)

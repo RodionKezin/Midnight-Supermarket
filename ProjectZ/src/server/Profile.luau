@@ -4,6 +4,10 @@ local Rules = require(Z.Config.Rules)
 local Types = require(Z.Shared.Types)
 type Profile = Types.Profile
 local Data = {}
+local Dev = require(Z.Shared.Development)
+local Bestiary = require(Z.Config.Bestiary)
+local Cars = require(Z.Config.Cars)
+local Finish = require(Z.Config.Finish)
 
 function Data.copy(v: any): any
 	if type(v) ~= "table" then
@@ -120,9 +124,24 @@ function Data.validate(p: any)
 	end
 	map(p.look, "")
 	map(p.beasts, Data.bond())
-	for _, b in p.beasts do
+	for key, id in p.look do
+		local item = Finish.byId[id]
+		assert(item and item.slot == key and p.owned[id], "Invalid equipment")
+	end
+	for id in p.cars do
+		assert((Cars :: any)[id] and (p.stats["motor_" .. id] or 0) <= 3, "Invalid tune")
+	end
+	for id, b in p.beasts do
+		assert(Bestiary.byId[id] and #b.mastery == 4, "Invalid companion")
 		assert(b.form >= 1 and b.form <= 4 and (b.form < 4 or b.trial))
 		map(b.skills, 0)
+		local spent = 0
+		for name, level in b.skills do
+			local spec = Dev.skills[name]
+			assert(spec and level > 0 and level <= 2 and (not spec[4] or b.skills[spec[4]]), "Invalid skill")
+			spent += level
+		end
+		assert(spent <= math.min(6, Dev.level(b.xp) - 1), "Invalid skill points")
 	end
 	if p.beast == "" then
 		assert(p.car == "" and next(p.beasts) == nil)
@@ -134,7 +153,7 @@ function Data.validate(p: any)
 	end
 	local seen = {}
 	for k, v in p.keys do
-		assert(not seen[v] and Data.bind(p, k, v))
+		assert(Rules.Bindings[k] and not seen[v] and Data.bind(p, k, v))
 		seen[v] = true
 	end
 	assert(#p.receipts <= 64)
