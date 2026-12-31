@@ -61,6 +61,39 @@ return function(T, test)
 		c.paid = false
 		assert(not Progress.reward(loaded, w, c) and balance == loaded.wallet.coins)
 	end)
+	test("finish survives a disconnect during the podium wait", function()
+		local app = Router.new(function() end)
+		Racing.install(app, function() end)
+		Progress.install(app)
+		local function player(i)
+			local u = { state = "Online", p = profile(), id = i, player = { DisplayName = "Pilot" .. i } }
+			app.players[u.player] = u
+			return u
+		end
+		local a, b = player(1), player(2)
+		local w = app.start(
+			{ a, b },
+			{ mode = "Cup", league = true, course = "Crown", laps = 1, countdown = 0.1 }
+		).world
+		for _ = 1, 2400 do
+			app.control(a, w.id, 1, 0, false)
+			app.advance(1 / 30)
+			if w.cars[1].finish then
+				break
+			end
+		end
+		assert(not w.done and w.cars[1].finish)
+		app.quit(a, true)
+		assert(a.p.stats.races == 1 and a.p.online.wins == 1 and a.p.stats.wins == 1)
+		local final = a.p.wallet.coins
+		app.quit(a, true)
+		for _ = 1, 35 do
+			app.advance(1)
+		end
+		assert(final == a.p.wallet.coins)
+		app.quit(b, true)
+		assert(not b.p.stats.wins and not b.p.stats.races)
+	end)
 	test("gate count, distance, dropout and time validation", function()
 		local p = profile()
 		for _, f in

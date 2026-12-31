@@ -37,7 +37,7 @@ function Evolution.evolve(w, c)
 	c.form = nextForm
 	c.formCd = if nextForm == 4 then 5.5 else 3.4
 	local beast = Beasts[c.entry.beast]
-	c.formTime = spec.duration * beast.stability + (talents(c, w).focus or 0)
+	c.formTime = spec.duration * (if w.normal then 1 else beast.stability) + (talents(c, w).focus or 0)
 	c.anim = 1
 	c.shield = math.max(c.shield, 0.75)
 	c.stats.evolutions += 1

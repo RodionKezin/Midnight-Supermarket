@@ -100,6 +100,19 @@ function Racing.install(app, frame)
 		u.room.users[u] = nil
 		u.room, u.index = nil, nil
 	end
+	local function settleDriver(u, w, c)
+		if not c or c.settled then
+			return nil, nil, nil
+		end
+		c.settled = true
+		if c.finish then
+			Analytics.hit("finish", w.mode)
+		end
+		local standing = Rating.result(u, w, c, false)
+		local summary = if app.questResult then app.questResult(u, w, c) else nil
+		local reward = if app.reward then app.reward(u, w, c) else nil
+		return standing, summary, reward
+	end
 	function app.quit(u, disconnect)
 		local room = u.room
 		if not room then
@@ -110,9 +123,12 @@ function Racing.install(app, frame)
 			c.out = true
 			c.cutAt = room.world.now
 			Rating.result(u, room.world, c, true)
-		elseif c and c.finish and room.world.mode == "Ranked" then
+		elseif c and c.finish then
+			-- A driver can leave during the finish camera, before the other cars cross.
+			-- Credit completed distance; a team or points win is unknown until settlement.
 			Race.rank(room.world)
-			Rating.result(u, room.world, c, false)
+			c.early = room.world.mode == "Drift" or room.world.mode == "Teams"
+			settleDriver(u, room.world, c)
 		end
 		detach(u)
 		if not disconnect then
@@ -167,12 +183,7 @@ function Racing.install(app, frame)
 		local rows = Race.results(w)
 		for u, index in table.clone(room.users) do
 			local c = w.cars[index]
-			if c and c.finish then
-				Analytics.hit("finish", w.mode)
-			end
-			local standing = if c then Rating.result(u, w, c, false) else nil
-			local summary = if c and app.questResult then app.questResult(u, w, c) else nil
-			local reward = if c and app.reward then app.reward(u, w, c) else nil
+			local standing, summary, reward = settleDriver(u, w, c)
 			detach(u)
 			u.lastSpec = w.spec
 			u.watched = index == 0

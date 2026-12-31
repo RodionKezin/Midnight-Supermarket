@@ -100,8 +100,8 @@ local counters = {
 local function finish(p, w, c, report)
 	local t, stats, spec = c.stats, p.stats, w.spec
 	local course, bond = spec.course, p.beasts[p.beast]
-	local winner = #w.cars > 1 and (if w.mode == "Teams" then c.teamWin else c.place == 1)
-	local podium = #w.cars >= 3 and c.place <= 3
+	local winner = not c.early and #w.cars > 1 and (if w.mode == "Teams" then c.teamWin else c.place == 1)
+	local podium = not c.early and #w.cars >= 3 and c.place <= 3
 	local laps = if c.survivor then 1 else math.min(3, w.laps)
 	local league = spec.league and w.mode ~= "Private" and w.mode ~= "Time"
 	local region = w.track.config.region

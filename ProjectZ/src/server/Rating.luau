@@ -27,7 +27,7 @@ function Rating.result(u, w, c, abandon)
 	local ok = Ledger.once(u.p, "standing/" .. w.spec.ticket, function(p)
 		local o = p.online
 		o.races += 1
-		if c.finish and (if w.mode == "Teams" then c.teamWin else c.place == 1) then
+		if c.finish and not c.early and (if w.mode == "Teams" then c.teamWin else c.place == 1) then
 			o.wins += 1
 		end
 		if ranked then

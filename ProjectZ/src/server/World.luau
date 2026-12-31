@@ -17,6 +17,27 @@ local function rootOf(u)
 	end
 	return character:FindFirstChild("HumanoidRootPart")
 end
+-- Clients own avatar motion on foot. Near checks use a short server-observed travel budget
+-- so one replicated position jump cannot collect a rune, speak to an NPC or unlock a station.
+function World.validMotion(u, pos, now, spend)
+	local last = u.anchor
+	local center = Atlas.regions[u.region].center
+	if not ((pos - center).Magnitude <= 210 and pos.Y >= -10 and pos.Y < 108) then
+		return false
+	end
+	if not last then
+		return false
+	end
+	local distance = Vector3.new(pos.X - last.X, 0, pos.Z - last.Z).Magnitude
+	local allowance = math.min(26, (u.stride or 12) + math.max(0, now - u.at) * 32)
+	if not (distance <= allowance) then
+		return false
+	end
+	if spend then
+		u.anchor, u.at, u.stride = pos, now, allowance - distance
+	end
+	return true
+end
 local function place(u)
 	local root = rootOf(u)
 	if not root then
@@ -31,6 +52,7 @@ local function place(u)
 		else CFrame.new(0, 360 + u.id % 51 * 9, 0)
 	local char = u.player.Character
 	char:PivotTo(cf)
+	u.anchor, u.at, u.stride = cf.Position, os.clock(), 12
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.AssemblyAngularVelocity = Vector3.zero
 	root.Anchored = not mobile
@@ -48,6 +70,11 @@ function World.install(app)
 			end
 			local root = rootOf(u)
 			if not root then
+				continue
+			end
+			if not World.validMotion(u, root.Position, now, true) then
+				place(u)
+				u.ring = 0
 				continue
 			end
 			local message, found = Trails.sample(u, root.Position, now)
@@ -97,6 +124,9 @@ function World.install(app)
 		if not root then
 			return nil
 		end
+		if not World.validMotion(u, root.Position, os.clock()) then
+			return nil
+		end
 		local loc, distance = Atlas.closest(root.Position, u.region)
 		if loc and distance <= 16 then
 			return loc.id
@@ -118,7 +148,7 @@ function World.install(app)
 		u.player:SetAttribute("ZState", state)
 		if walking(prev) then
 			local root = rootOf(u)
-			if root then
+			if root and World.validMotion(u, root.Position, os.clock()) then
 				local loc, d = Atlas.closest(root.Position, u.region)
 				if loc and d <= 20 then
 					u.pad = loc.id

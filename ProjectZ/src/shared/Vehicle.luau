@@ -289,6 +289,12 @@ function Vehicle.step(track, c, dt, time, world)
 	if gas <= 0 and c.boost <= 0 then
 		drag += 9
 	end
+	-- Approach the edge under braking when assisted. A driver holding the racing line
+	-- carries more speed than one relying solely on the safety correction.
+	if assist and not air then
+		local space = Track.halfWidth(track, c.s, c.branch) - math.abs(c.x + c.side * 0.39)
+		drag += math.clamp((11 - space) * 7, 0, 52) * math.clamp(c.v / 65, 0, 1)
+	end
 	c.acceleration = if air then 0 else (drive - drag - p.slope * 33) / c.mass
 	c.v = clamp(c.v + c.acceleration * dt, 0, 155)
 	c.stats.top = math.max(c.stats.top, c.v)
@@ -296,8 +302,8 @@ function Vehicle.step(track, c, dt, time, world)
 	local carTurn = if world.normal then 1 else car.turn
 	local speedRatio = math.min(1, c.v / 32)
 	local turnForce = c.wheel * c.steering * carTurn * (if c.drifting then 2.3 else 1.94)
-	local auto = if assist then 0.84 else 0
-	local center = if assist then math.clamp(-c.x * 0.036, -0.84, 0.84) * (1 - math.abs(steer)) else 0
+	local auto = if assist then 0.4 else 0
+	local center = if assist then math.clamp(-c.x * 0.014, -0.84, 0.84) * (1 - math.abs(steer)) else 0
 	local headingRate = turnForce + center - p.turn * c.v * (1 - auto)
 	if c.drifting then
 		headingRate += c.driftSign * 0.49
