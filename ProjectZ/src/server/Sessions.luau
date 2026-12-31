@@ -14,14 +14,17 @@ function Sessions.run(app)
 	local store = Store.new(adapter, os.time, task.wait, function()
 		return mock or DataStoreService:GetRequestBudgetForRequestType(Enum.DataStoreRequestType.UpdateAsync) > 0
 	end)
-	local active, closing, pending = app.players, false, 0
+	local active, loading, closing, pending = app.players, {}, false, 0
 	local function flush(user)
 		while user.slot.writing do
 			task.wait()
 		end
 		local ok, reason, stored = store:write(user.slot, true)
-		if ok and app.saved then
-			app.saved(user, stored)
+		if ok and app.saved and user.id then
+			local published = pcall(app.saved, user, stored)
+			if not published then
+				Analytics.hit("board", "write")
+			end
 		end
 		if not ok then
 			Analytics.hit("saveEnd", reason)
@@ -43,11 +46,13 @@ function Sessions.run(app)
 		pending -= 1
 	end
 	local function add(player)
-		if closing or active[player] then
+		if closing or active[player] or loading[player] or player.Parent ~= Players then
 			return
 		end
+		loading[player] = true
 		pending += 1
 		local slot, reason = store:open("driver_" .. player.UserId, HttpService:GenerateGUID(false))
+		loading[player] = nil
 		if not slot then
 			Analytics.hit("loadError", reason)
 			player:Kick(
@@ -71,16 +76,32 @@ function Sessions.run(app)
 				ready = false,
 			}
 			active[player] = user
-			app.arrive(user)
+			local ready, problem = pcall(app.arrive, user)
+			if not ready then
+				Analytics.hit("loadError", "spawn")
+				warn("Project Z: player setup failed", problem)
+				remove(player)
+				if player.Parent == Players then
+					player:Kick(
+						"Не удалось открыть сессию. Подключись повторно."
+					)
+				end
+			end
 		end
 		pending -= 1
 	end
 	local function save(user)
-		local ok, reason, stored = store:write(user.slot, false)
-		if ok and app.saved then
-			app.saved(user, stored)
+		if active[user.player] ~= user or user.slot.closed then
+			return
 		end
-		if ok or not active[user.player] then
+		local ok, reason, stored = store:write(user.slot, false)
+		if ok and app.saved and user.id then
+			local published = pcall(app.saved, user, stored)
+			if not published then
+				Analytics.hit("board", "write")
+			end
+		end
+		if ok or active[user.player] ~= user then
 			return
 		end
 		Analytics.hit("saveRetry", reason)
@@ -100,6 +121,9 @@ function Sessions.run(app)
 	task.spawn(function()
 		while not closing do
 			task.wait(3)
+			if closing then
+				break
+			end
 			for _, user in active do
 				if os.time() >= user.saveAt and not user.slot.writing then
 					user.saveAt = os.time() + Rules.SaveEvery

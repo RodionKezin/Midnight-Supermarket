@@ -22,6 +22,7 @@ for _, name in
 		"trails",
 		"progression",
 		"ghost",
+		"sessions",
 	}
 do
 	local start = n

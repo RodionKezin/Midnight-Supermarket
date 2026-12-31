@@ -26,6 +26,10 @@ function Router.new(send)
 		app.sync(u)
 	end
 	function actions.Hello(u, version)
+		if u.greetAt and os.clock() < u.greetAt then
+			return
+		end
+		u.greetAt = os.clock() + 0.75
 		if version ~= Rules.Protocol then
 			app.note(u, "Обновите клиент игры")
 			return

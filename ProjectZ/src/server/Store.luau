@@ -24,7 +24,11 @@ end
 function Store:update(key, change)
 	local reason = "unavailable"
 	for attempt = 1, 4 do
-		if not self.budget or self.budget() then
+		local measured, enough = true, true
+		if self.budget then
+			measured, enough = pcall(self.budget)
+		end
+		if measured and enough then
 			local cancelled
 			local ok, result = pcall(function()
 				return self.adapter:UpdateAsync(key, function(record)

@@ -133,11 +133,17 @@ return function(_, test)
 
 	test("bounded finish replay, no steering commands and no second payout", function()
 		local pilot = T.use(T.Z.Shared.Pilots)
-		local spec =
-			{ id = 97, mode = "Cup", course = "Ember", laps = 2, countdown = 1, entries = {
+		local spec = {
+			id = 97,
+			mode = "Cup",
+			course = "Ember",
+			laps = 2,
+			countdown = 1,
+			entries = {
 				pilot.entry(1, 1),
 				pilot.entry(2, 1),
-			} }
+			},
+		}
 		local w = T.use(T.Z.Shared.Race).create(spec)
 		local wire = T.use(T.Z.Shared.Wire)
 		app.events.Sync(p, "Race", true)
