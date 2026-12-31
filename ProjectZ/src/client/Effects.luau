@@ -64,7 +64,8 @@ function FX.install(app)
 		local q = p.settings.quality
 		local storm = r and r.world.weather ~= "Clear"
 		local course = r and r.track.config
-		local hot = (if course then course.region else app.region) == "Frontier"
+		local mine = course and course.style == "Prism"
+		local hot = (if course then course.region else app.region) == "Frontier" and not mine
 		local key = (if course then course.id else "Hub")
 			.. tostring(hot)
 			.. tostring(storm)
@@ -78,9 +79,11 @@ function FX.install(app)
 			Lighting.Brightness = if storm then 1.55 else 2.17
 			grade.Contrast = 0.072
 			grade.Saturation = if storm then -0.12 else 0.073
-			grade.TintColor = G.color(if hot then "FFE4CC" elseif storm then "DCE9FF" else "FFF6E9")
-			haze.Color = G.color(if hot then "FFD5BE" elseif storm then "A3B6D0" else "C5DFF1")
-			haze.Decay = G.color(if hot then "AD4353" else "6987BA")
+			grade.TintColor =
+				G.color(if mine then "E7DFFF" elseif hot then "FFE4CC" elseif storm then "DCE9FF" else "FFF6E9")
+			haze.Color =
+				G.color(if mine then "B6C6FF" elseif hot then "FFD5BE" elseif storm then "A3B6D0" else "C5DFF1")
+			haze.Decay = G.color(if mine then "593E8C" elseif hot then "AD4353" else "6987BA")
 			haze.Haze = if storm then 2.42 else 1.16
 			haze.Density = if storm then 0.355 else 0.247
 			bloom.Enabled = q > 1 and p.settings.flash
@@ -120,7 +123,7 @@ function FX.install(app)
 			for i, line in r.lines do
 				local ph = i * 2.39996
 				local t = (r.now * 2.6 + i * 0.12) % 1
-				local rain = storm and not running
+				local rain = storm and not running and not mine
 				line.Transparency = if running then 0.46 + t * 0.51 elseif rain then 0.61 else 1
 				line.Color = G.color(color)
 				if rain then

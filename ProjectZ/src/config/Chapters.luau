@@ -97,7 +97,7 @@ local list = {
 		lines = {
 			"На прямой все смелые. Держи дрифт с поворотом, потом отпусти. Считай вслух, я проверю.",
 		},
-		course = "Crown",
+		course = "Canals",
 		metric = "drift",
 		target = 2,
 		laps = 1,
@@ -171,7 +171,7 @@ local list = {
 		lines = {
 			"Я не стану поддаваться. Если что, моя любимая полоса — средняя. Считай это подсказкой.",
 		},
-		course = "Crown",
+		course = "Canals",
 		metric = "cells",
 		target = 2,
 		bots = 4,
@@ -204,7 +204,7 @@ local list = {
 		lines = {
 			"Подай энергию в ключ. Когда колёса разойдутся, используй новый приём. Слышишь второй голос?",
 		},
-		course = "Crown",
+		course = "Hollow",
 		metric = "megaPowers",
 		target = 1,
 		bots = 2,
@@ -253,7 +253,7 @@ local list = {
 			"Я видел, как исчезли хранители. Башня спасла город, но закрылась изнутри.",
 			"Хочешь ответ? Обойди меня, и мы вместе разбудим сторожа.",
 		},
-		course = "Crown",
+		course = "Ember",
 		metric = "place",
 		target = 1,
 		bots = 1,

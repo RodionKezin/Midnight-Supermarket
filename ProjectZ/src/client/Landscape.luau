@@ -6,13 +6,7 @@ local Landscape = {}
 local C, A, V = CFrame.new, CFrame.Angles, Vector3.new
 local M = Enum.Material
 local function safe(t, q, r)
-	for i = 1, #t.points, 6 do
-		local p = t.points[i]
-		if (p.x - q.X) ^ 2 + (p.z - q.Z) ^ 2 < r * r then
-			return false
-		end
-	end
-	return true
+	return not Track.occupied(t, q, r, false)
 end
 local function routeDetails(m, t, origin, quality)
 	local count = math.floor(t.length / 59)
@@ -69,13 +63,14 @@ function Landscape.build(circuit, quality)
 	local origin, t = circuit.origin, circuit.track
 	local m = G.group(circuit.model, "Backdrops")
 	local volcanic = t.config.region == "Frontier"
-	local peaks = if volcanic then "663B49" else "7389AF"
+	local mine = t.config.style == "Prism"
+	local peaks = if mine then "353259" elseif volcanic then "663B49" else "7389AF"
 	G.box(
 		m,
 		C(origin - V(0, 23, 0)),
 		V(2850, 3, 2850),
-		if volcanic then "F57633" else "4888AE",
-		if volcanic then M.Neon else M.Glass
+		if mine then "315372" elseif volcanic then "D95E35" else "4888AE",
+		if volcanic and not mine then M.Neon else M.Glass
 	)
 	local center = C(origin)
 	-- A continuous irregular ridge, with two facing bands and a second skyline.
@@ -95,9 +90,9 @@ function Landscape.build(circuit, quality)
 			local a, b, c = at(i)
 			local d, e, f = at(i + 1)
 			local col = if layer == 2
-				then (if volcanic then "985D5B" else "92A5BE")
+				then (if mine then "574589" elseif volcanic then "985D5B" else "92A5BE")
 				elseif i % 3 == 0 then peaks
-				else (if volcanic then "794050" else "577F86")
+				else (if mine then "46587A" elseif volcanic then "794050" else "577F86")
 			G.triangle(m, a, b, d, 1, col, M.Rock)
 			G.triangle(m, d, e, b, 1, col, M.Rock)
 			if layer == 1 then
@@ -106,7 +101,7 @@ function Landscape.build(circuit, quality)
 			end
 		end
 	end
-	if not volcanic then
+	if t.config.style == "Banners" then
 		Arch.palace(m, center * C(0, -0.2, 0), 2.46, quality)
 		G.post(m, center * C(0, -12.5, 0), 263, 23, "646584", M.Slate)
 		Arch.crown(m, center * C(0, 223, 0) * A(0.21, 1.23, 0.3), 2.21)
@@ -115,7 +110,7 @@ function Landscape.build(circuit, quality)
 		local s = j * (if quality == 1 then 102 else 68) + 0.143 * t.length
 		local side = if j % 3 == 1 then 1 else -1
 		local p = Track.position(t, s, side * (83 + j % 4 * 8), -38)
-		if not safe(t, p, 74) or (not volcanic and p.X ^ 2 + p.Z ^ 2 < 145 ^ 2) then
+		if mine or not safe(t, p, 74) or (not volcanic and p.X ^ 2 + p.Z ^ 2 < 145 ^ 2) then
 			continue
 		end
 		local h = if volcanic then -17 else p.Y + 11

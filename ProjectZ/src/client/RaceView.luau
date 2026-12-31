@@ -10,9 +10,7 @@ local C, A, V = CFrame.new, CFrame.Angles, Vector3.new
 local origin = V(0, 3200, 0)
 local function pose(track, c)
 	local offset = c.x
-	if c.branch then
-		offset *= 1 - 0.68 * math.abs(Track.split(track, c.s) / track.config.split.width)
-	end
+
 	local falling = if c.fall > 0 then (1.15 - c.fall) ^ 2 * 35 else 0
 	return C(origin) * Track.frame(track, c.s, offset, c.h + c.bounce - falling + 0.13, c.branch)
 end

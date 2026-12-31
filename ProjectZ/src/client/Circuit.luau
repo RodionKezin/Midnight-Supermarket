@@ -2,25 +2,38 @@ local Z = game:GetService("ReplicatedStorage").Z
 local G = require(Z.Shared.Geometry)
 local Track = require(Z.Shared.Track)
 local Landscape = require(script.Parent.Landscape)
+local Landmarks = require(script.Parent.Landmarks)
 local Circuit = {}
 local C, V, A = CFrame.new, Vector3.new, CFrame.Angles
 local M = Enum.Material
 local edge = { bridge = "6190AD", wet = "587091", wind = "556584", ice = "95CADD", tunnel = "444863" }
 local function line(parent, track, origin, a, b, branch, quality)
-	local w = if branch then 11 else track.width
+	local w = Track.halfWidth(track, a, branch)
+	local endWidth = Track.halfWidth(track, b, branch)
 	local function pos(s, x, y)
 		return origin + Track.position(track, s, x, y, branch)
 	end
-	local x1, x2, x3, x4 = pos(a, -w, 0), pos(a, w, 0), pos(b, -w, 0), pos(b, w, 0)
+	local x1, x2, x3, x4 = pos(a, -w, 0), pos(a, w, 0), pos(b, -endWidth, 0), pos(b, endWidth, 0)
 	local typeName = Track.surface(track, a)
-	local shade = if branch then "99764B" else edge[typeName] or "424B68"
+	local col = track.config.style
+	local shade = if branch
+		then "99764B"
+		elseif edge[typeName] then edge[typeName]
+		elseif col == "Prism" then "3F4066"
+		elseif col == "Crater" then "513C51"
+		elseif col == "Canopy" then "366270"
+		else "424B68"
 	local material = if typeName == "ice" then M.Ice else M.Asphalt
 	G.triangle(parent, x1, x2, x3, 0.82, shade, material)
 	G.triangle(parent, x2, x4, x3, 0.82, shade, material)
 	for _, dir in { -1, 1 } do
 		local x = w * dir
-		local tint = if math.floor(a / 22) % 2 == 0 then "F2D688" else "E55544"
-		G.beam(parent, pos(a, x, 0.1), pos(b, x, 0.1), 1.6, 0.28, tint)
+		local stripe = math.floor(a / 22) % 2 == 0
+		local tint = if col == "Prism"
+			then (if stripe then "86DFE3" else "8558AB")
+			elseif col == "Canopy" then (if stripe then "FFE194" else "22A399")
+			else (if stripe then "F2D688" else "E55544")
+		G.beam(parent, pos(a, x, 0.1), pos(b, endWidth * dir, 0.1), 1.6, 0.28, tint)
 		if not branch and typeName ~= "bridge" and math.abs(Track.split(track, (a + b) * 0.5)) < 0.001 then
 			G.beam(parent, pos(a, x + dir, 0.85), pos(b, x + dir, 0.85), 0.78, 1.45, "25314D", M.Metal)
 			if quality >= 2 then
@@ -89,20 +102,34 @@ function Circuit.build(parent, track, origin, quality)
 					"9AA8B9",
 					M.Metal
 				)
-				G.box(model, t * C(dir * 14, 16.7, 0), V(0.8, 0.24, 10), "FFF0A2", M.Neon)
+				G.box(
+					model,
+					t * C(dir * 14, 16.7, 0),
+					V(0.8, 0.24, 10),
+					if track.config.style == "Prism" then "9FE9FF" else "FFF0A2",
+					M.Neon
+				)
 			end
 			G.box(model, t * C(0, 18, 0), V(track.width * 2 + 9, 2, b - a + 8), "364865", M.Slate)
 		end
 		if i % 3 == 0 then
 			for _, dir in { -1, 1 } do
 				local t = cf(a, dir * (track.width - 4), -1)
-				G.post(model, C(t.Position - V(0, 55, 0)), 4.8, 110, "606783", M.Concrete)
+				if not Track.occupied(track, t.Position - origin, track.width + 7, true) then
+					local h = math.max(8, t.Position.Y - origin.Y + 22)
+					G.post(model, C(t.Position - V(0, h * 0.5, 0)), 4.8, h, "606783", M.Concrete)
+				end
 			end
 		end
 	end
 	arch(model, cf(0, 0, 0), track.width, true)
 	for idx, s in track.gates do
-		if idx < #track.gates and idx % 3 == 0 then
+		if
+			idx < #track.gates
+			and idx % 3 == 0
+			and math.abs(Track.split(track, s)) < 0.01
+			and Track.surface(track, s) ~= "tunnel"
+		then
 			arch(model, cf(s, 0, 0), track.width, false)
 		end
 	end
@@ -135,16 +162,25 @@ function Circuit.build(parent, track, origin, quality)
 			end
 		elseif kind == "hint" then
 			local sign = G.box(moving, loc * C(0, 6, 0), V(9, 2, 0.4), "24314A")
-			G.sign(sign, sign, ">>   LINE   Z", "FFD456", nil, Enum.NormalId.Back)
+			G.sign(
+				sign,
+				sign,
+				if track.config.split.side > 0 then "Z    >>" else "<<    Z",
+				"FFD456",
+				nil,
+				Enum.NormalId.Back
+			)
 			circuit.hint = sign
 		end
 		circuit.events[i] = { part = moving, home = loc, event = e }
 	end
 	Landscape.build(circuit, quality)
+	Landmarks.build(circuit, model, quality)
 	return circuit
 end
 function Circuit.update(o, time, broken, lap)
 	local t = o.track
+	Landmarks.step(o, time)
 	for i, obj in o.events do
 		local e = obj.event
 		if e[3] == "bar" then

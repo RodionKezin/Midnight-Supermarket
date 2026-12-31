@@ -107,6 +107,30 @@ function Track.split(track, s)
 	end
 	return math.sin(math.pi * (t - branch.from) / (branch.to - branch.from)) ^ 2 * branch.width * branch.side
 end
+function Track.halfWidth(track, s, branch)
+	if not branch then
+		return track.width
+	end
+	local f = math.abs(Track.split(track, s)) / track.config.split.width
+	return track.width - (track.width - 13) * f
+end
+-- Keep elevated flyover columns out of the racing line underneath, including the bypass.
+function Track.occupied(track, v, r, below)
+	for index = 1, #track.points, 4 do
+		local p = track.points[index]
+		if below and p.y > v.Y - 11 then
+			continue
+		end
+		if (p.x - v.X) ^ 2 + (p.z - v.Z) ^ 2 < r * r then
+			return true
+		end
+		local shift = Track.split(track, (index - 1) * track.step)
+		if shift ~= 0 and (p.x - p.dz * shift - v.X) ^ 2 + (p.z + p.dx * shift - v.Z) ^ 2 < r * r then
+			return true
+		end
+	end
+	return false
+end
 function Track.open(lap)
 	return lap % 2 == 1
 end
@@ -149,6 +173,17 @@ function Track.verify(track)
 		local span = dist(p, track.points[i % #track.points + 1])
 		assert(math.abs(span - track.step) < 0.1 and math.abs(p.slope) < 0.5)
 		peak = math.max(peak, math.abs(p.turn) * track.width)
+	end
+	local split = track.config.split
+	assert(#track.config.events <= 32 and split.from > 0 and split.to < 1 and split.to > split.from)
+	assert(split.width >= track.width and math.abs(split.side) == 1)
+	for j = 0, 120 do
+		local s = (split.from + (split.to - split.from) * j / 120) * track.length
+		local p = Track.at(track, s)
+		assert(
+			p.turn * Track.split(track, s) + math.abs(p.turn) * Track.halfWidth(track, s, true) < 0.94,
+			"Collapsed inner fork"
+		)
 	end
 	assert(peak < 0.9, "Radius too tight: " .. peak)
 	return peak

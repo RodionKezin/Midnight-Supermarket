@@ -39,7 +39,7 @@ elseif mode == "track" then
 	job.scale = nil
 	job.h = 810
 	for i, b in use(Z.Config.Bestiary).list do
-		local f = use(Z.Shared.Track).frame(track, here + 7 * (i - 1), i * 6 - 12, 0.1)
+		local f = use(Z.Shared.Track).frame(track, here + 16 * math.floor((i-1)/3)+2.1*i, ((i-1)%3-1)*10, 0.1)
 		Morph.create(
 			root,
 			{ beast = b.id, car = use(Z.Config.Rules).Starters[b.id] or b.car, look = {} },

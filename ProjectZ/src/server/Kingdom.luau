@@ -92,7 +92,7 @@ local function site(parent, id)
 		G.ring(node, b * C(0, 3.34, 0) * A(0.37, 0, 0), 3.23, 0.75, 1.9, 12, gold, M.Metal)
 	elseif kind == "arena" then
 		for j = -2, 2 do
-			Arch.stand(node, b * C(j * 34, 0, -j ^ 2 * 4.5) * A(0, j * 0.27, 0), 0.83, 2)
+			Arch.stand(node, b * C(j * 34, 0, -j ^ 2 * 4.5) * A(0, j * 0.27, 0), 0.83, 2, true)
 		end
 	elseif kind == "ruins" then
 		monument(node, b, hot)

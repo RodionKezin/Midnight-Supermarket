@@ -69,7 +69,7 @@ local function shop(m, cf, color, text)
 end
 local function capital(m, f)
 	-- The palace terrace is reached around the west side of the academy.
-	Arch.palace(m, f * C(-9, 1, -141), 0.93, 1)
+	Arch.palace(m, f * C(-9, 1, -141), 0.93, 1, true)
 	G.post(m, f * C(-9, 0.13, -141), 106, 0.76, "C0AF92", M.Cobblestone, true)
 	G.beam(m, f * V(-47, 0.09, -52), f * V(-47, 0.09, -111), 18, 0.25, sand, M.Pavement, true)
 	viaduct(m, f * C(-47, 0, -89), 3, "B88B65")

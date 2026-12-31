@@ -310,7 +310,7 @@ function Vehicle.step(track, c, dt, time, world)
 	end
 	c.side = approach(c.side, sideTarget, if air then (if c.sail then 4.6 else 1.7) else 10 * grip, dt)
 	c.x += c.side * dt
-	local edge = track.width - 2.4
+	local edge = Track.halfWidth(track, c.s, c.branch) - 2.4
 	if math.abs(c.x) > edge then
 		if surface == "bridge" and c.shield <= 0 then
 			crash(c)

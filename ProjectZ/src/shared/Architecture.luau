@@ -77,12 +77,12 @@ function Arch.spire(m, cf, s, shade, cap)
 		G.orb(m, cf * C(0, 15 * s, 0), V(3, 3.61, 3) * s, cap, M.Metal)
 	end
 end
-function Arch.palace(m, cf, s, quality)
+function Arch.palace(m, cf, s, quality, solid)
 	local group = G.group(m, "Sun Palace")
-	G.post(group, cf * C(0, -1.8 * s, 0), 105 * s, 4 * s, wall, M.Sandstone, true)
-	G.post(group, cf * C(0, 12 * s, 0), 64 * s, 24 * s, trim, M.Sandstone, true)
+	G.post(group, cf * C(0, -1.8 * s, 0), 105 * s, 4 * s, wall, M.Sandstone, solid)
+	G.post(group, cf * C(0, 12 * s, 0), 64 * s, 24 * s, trim, M.Sandstone, solid)
 	G.post(group, cf * C(0, 22 * s, 0), 68 * s, 2.11 * s, gold, M.Metal)
-	Arch.bell(group, cf * C(0, 23 * s, 0), s * 1.59, roof, quality > 1, true)
+	Arch.bell(group, cf * C(0, 23 * s, 0), s * 1.59, roof, quality > 1, solid)
 	for i = 1, 8 do
 		local side = cf * A(0, i * math.pi / 4, 0)
 		Arch.bell(
@@ -91,14 +91,14 @@ function Arch.palace(m, cf, s, quality)
 			s * (if i % 2 == 0 then 1.26 else 0.94),
 			if i % 2 == 0 then "295585" else roof,
 			quality > 2,
-			true
+			solid
 		)
 		G.box(group, side * C(0, 14 * s, -31.5 * s), V(19, 2, 3) * s, gold, M.Metal)
 	end
 end
-function Arch.stand(m, cf, s, quality)
+function Arch.stand(m, cf, s, quality, solid)
 	local group = G.group(m, "Gallery")
-	G.wedge(group, cf * C(0, 6 * s, 0), V(42, 12, 23) * s, slate, M.Concrete, true)
+	G.wedge(group, cf * C(0, 6 * s, 0), V(42, 12, 23) * s, slate, M.Concrete, solid)
 	for row = 1, 4 do
 		local banner = if row == 1 then "FBBB46" elseif row == 3 then "DB4936" else "2F6179"
 		G.box(
@@ -107,7 +107,7 @@ function Arch.stand(m, cf, s, quality)
 			V(42, 2.68, 5.14) * s,
 			banner,
 			M.Concrete,
-			true
+			solid
 		)
 		if quality >= 2 then
 			for n = 1, 6 do

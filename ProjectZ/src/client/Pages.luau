@@ -16,12 +16,8 @@ function Pages.sheet(app, root, title, eyebrow, width)
 	return panel, w
 end
 function Pages.Courses(app, root)
-	local panel, w = Pages.sheet(
-		app,
-		root,
-		"Кубок столицы",
-		"АКАДЕМИЯ   /   СВОБОДНЫЙ ЗАЕЗД"
-	)
+	local panel, w =
+		Pages.sheet(app, root, "Свободный заезд", "АКАДЕМИЯ    /    ДВА КРУГА")
 	for i, course in Courses.list do
 		K.button(panel, 24, 140 + (i - 1) * 80, w - 48, 68, course.name, function()
 			app.send("Race", "Cup", course.id)
