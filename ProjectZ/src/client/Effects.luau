@@ -2,6 +2,7 @@ local Lighting = game:GetService("Lighting")
 local Z = game:GetService("ReplicatedStorage").Z
 local Bestiary = require(Z.Config.Bestiary).byId
 local G = require(Z.Shared.Geometry)
+local Aura = require(script.Parent.Aura)
 local FX = {}
 local C, V, A = CFrame.new, Vector3.new, CFrame.Angles
 local function post(kind, name)
@@ -93,6 +94,18 @@ function FX.install(app)
 			return
 		end
 		local car, rig = r.cars[r.view], r.rigs[r.view]
+		if r.fxRig and r.fxRig ~= rig then
+			local prev = r.fxRig.effects
+			if prev then
+				prev.stars.Enabled = false
+				for _, trail in prev.straps do
+					trail.Enabled = false
+				end
+			end
+		end
+		local changed = r.fxRig ~= rig
+		r.fxRig = rig
+		Aura.draw(r, rig, car, p.settings)
 		if not rig or car.out or not rig.model.Parent then
 			return
 		end
@@ -100,14 +113,14 @@ function FX.install(app)
 		if not active then
 			active = attach(rig, q)
 			rig.effects = active
-			if car.anim > 0 and p.settings.flash then
-				active.stars:Emit(10 * q)
-			end
+		end
+		if changed and car.anim > 0 and p.settings.flash then
+			active.stars:Emit(10 * q)
 		end
 		for _, trail in active.straps do
 			trail.Enabled = car.boost > 0 or car.drifting or car.form == 4
 		end
-		active.stars.Enabled = car.drifting or car.effect > 0
+		active.stars.Enabled = p.settings.flash and (car.drifting or car.effect > 0)
 		if not r.lines then
 			r.lines = {}
 			for i = 1, if q == 1 then 8 elseif q == 2 then 18 else 28 do

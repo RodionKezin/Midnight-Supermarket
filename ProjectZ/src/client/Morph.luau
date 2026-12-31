@@ -119,7 +119,13 @@ function giga.Gale(m, f, b, s)
 	end
 	nacelle(m, f * C(s * 1.44, 1.44, 2.74), b, s, 0.63)
 end
-local function buildGiga(parent, f, b, paint)
+local function hinge(parts, parent, f, d)
+	local pivot = C(d * 1.32, 1.61, 0)
+	local wing = G.rig(parent, if d < 0 then "Port" else "Starboard", f * pivot)
+	table.insert(parts, { model = wing, pivot = pivot, side = d })
+	return wing
+end
+local function buildGiga(parent, f, b, paint, parts)
 	local m = G.rig(parent, b.family, f)
 	G.orb(m, f * C(0, 1.31, 0), V(3.12, 2.06, 7.49), paint, M.Metal)
 	G.wedge(m, f * C(0, 1.34, -2.58), V(1.89, 1.21, 5.05), b.shade, M.Metal)
@@ -128,12 +134,13 @@ local function buildGiga(parent, f, b, paint)
 	G.ring(m, f * C(0, 1.46, 3.32), 1.26, 0.32, 0.53, 10, steel, M.Metal)
 	G.orb(m, f * C(0, 1.46, 3.48), V(2, 2, 0.63), b.light, M.Neon)
 	for _, d in { -1, 1 } do
-		giga[b.family](m, f, b, d)
+		giga[b.family](hinge(parts, m, f, d), f, b, d)
 	end
 	return m
 end
-local function megaCrest(m, f, b)
+local function megaCrest(parent, f, b, parts)
 	for _, dir in { -1, 1 } do
+		local m = hinge(parts, parent, f, dir)
 		if b.shape == "newt" then
 			for j = -1, 1 do
 				G.orb(
@@ -202,13 +209,13 @@ function Morph.create(parent, entry, cf, form, detail, cosmetics)
 	local b = Bestiary[entry.beast]
 	local options = cosmetics or Finish.resolve(entry.look or {})
 	local m = G.rig(parent, entry.beast .. "_F" .. form, cf)
-	local self = { model = m, entry = entry, form = form, b = b, detail = detail, parent = parent }
+	local self = { model = m, entry = entry, form = form, b = b, detail = detail, panels = {} }
 	self.trail = options.trail
 	local paint = options.paint or Cars[entry.car].paint
 	if form == 4 then
 		self.actor = Creature.create(m, b.id, cf, 1.16, "Z", detail, options.skin)
 	elseif form == 3 then
-		self.giga = buildGiga(m, cf, b, paint)
+		self.giga = buildGiga(m, cf, b, paint, self.panels)
 		self.seat = C(0, 2.28, 0.13)
 	elseif form <= 2 then
 		self.kart = Chassis.create(m, entry, cf, {
@@ -222,7 +229,7 @@ function Morph.create(parent, entry, cf, form, detail, cosmetics)
 		})
 		self.seat = C(0, 1.85, 0.2)
 		if form == 2 then
-			megaCrest(self.kart.model, cf, b)
+			megaCrest(self.kart.model, cf, b, self.panels)
 		end
 	end
 	if self.seat then
@@ -241,17 +248,45 @@ function Morph.create(parent, entry, cf, form, detail, cosmetics)
 	return self
 end
 function Morph.pose(self, cf, c, time, close)
-	local t = math.min(1, c.anim or 0)
+	local t = math.clamp(c.anim or 0, 0, 1)
 	local lift = math.sin(t * math.pi)
-	local at = cf * C(0, 0.56 * lift, 0)
+	local fold = math.clamp((t - 0.27) / 0.67, 0, 1)
+	fold = fold * fold * (3 - 2 * fold)
+	local at = cf * C(0, (if self.form == 4 then 1.52 else 0.65) * lift, 0)
+	local mount = at
 	self.model:PivotTo(at)
 	if self.kart then
-		Chassis.pose(self.kart, at * A(-lift * 0.07, 0, 0), c, time, close)
+		mount = at * A(-lift * 0.07, 0, 0)
+		Chassis.pose(self.kart, mount, c, time, close, fold)
 	elseif self.giga then
-		self.giga:PivotTo(at * C(0, 0.19 + 0.19 * math.sin(time * 5), 0) * A(0, 0, -c.wheel * 0.11))
+		mount = at * C(0, 0.19 + 0.19 * math.sin(time * 5), 0) * A(0.14 * fold, 0, -c.wheel * 0.11)
+		self.giga:PivotTo(mount)
+	end
+	if close or self.opening then
+		local sweep = if self.form == 3 then 1.06 else 0.64
+		local brake = math.clamp(c.wheel, -1, 1) * 0.06
+		for _, panel in self.panels do
+			local d = panel.side
+			local x = d * math.sin(fold * math.pi) * 0.48
+			panel.model:PivotTo(
+				mount
+					* panel.pivot
+					* C(x, fold * 0.49, fold * 1.24)
+					* A(fold * 0.28, -d * fold * sweep, d * fold * 0.81 + brake)
+			)
+		end
+		self.opening = fold > 0
 	end
 	local action = if c.finish then "Joy" elseif c.impact > 0 then "Surprise" elseif c.v > 5 then "Run" else "Idle"
-	Creature.pose(self.actor, at * (self.seat or C()), time, action, c.v, close)
+	Creature.pose(
+		self.actor,
+		mount * (self.seat or C()),
+		time,
+		action,
+		c.v,
+		close,
+		if self.form == 4 then t else 0
+	)
 	self.field.Transparency = if c.primed
 		then 0.45
 		elseif c.shield > 0 or t > 0.08 then 0.62

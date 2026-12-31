@@ -102,6 +102,63 @@ return function(_, test)
 		assert(not app.race)
 	end)
 
+	test("prewarm, articulated transformations, bounded spares and release", function()
+		local pilots = T.use(T.Z.Shared.Pilots)
+		local list = {}
+		for i = 1, 6 do
+			list[i] = pilots.entry(i, 1)
+		end
+		local spec = { id = 34, mode = "Cup", entries = list, course = "Crown", laps = 2, countdown = 5 }
+		T.use(T.C.Effects).install(app)
+		app.events.Sync(p, "Race", true)
+		app.events.Start(spec, 1)
+		local race = app.race
+		local function frame()
+			app.raceStep(0.05)
+			app.effects(0.05)
+		end
+		for _ = 1, 22 do
+			frame()
+		end
+		local bank = race.bank
+		local basic = race.rigs[1]
+		local mega, giga, z = bank.own[2], bank.own[3], bank.own[4]
+		assert(mega and giga and z and not mega.model.Parent and not z.model.Parent)
+		local car = race.cars[1]
+		for i = 1, #list do
+			race.cars[i].form = 2
+			race.cars[i].anim = 0.96
+		end
+		frame()
+		assert(#bank.rivals <= bank.limit and not basic.model.Parent)
+		assert(race.rigs[1] == mega and #mega.panels == 2)
+		local folded = mega.panels[1].model.PrimaryPart.CFrame
+		car.anim = 0.52
+		frame()
+		local parts = race.shards
+		assert(mega.panels[1].model.PrimaryPart.CFrame ~= folded and #parts == 12 and race.lit)
+		car.form, car.anim = 3, 0.72
+		frame()
+		assert(race.rigs[1] == giga and #giga.panels == 2 and race.shards == parts)
+		p.settings.flash = false
+		car.form, car.anim = 4, 0.8
+		frame()
+		assert(race.rigs[1] == z and not race.lit and z.actor.role == "Z")
+		for _, part in parts do
+			assert(part.Transparency == 1)
+		end
+		p.settings.flash = true
+		car.form, car.anim = 1, 0
+		frame()
+		assert(race.rigs[1] == basic and basic.model.Parent == race.model)
+		app.events.Sync(p, "Menu", true)
+		assert(not app.race and not app.savedRoute and next(bank.own) == nil and #bank.rivals == 0)
+		for _, rig in { basic, mega, giga, z } do
+			assert(not pcall(function()
+				rig.model:GetChildren()
+			end))
+		end
+	end)
 	test("personal ghost stays cosmetic and disappears at overlapping positions", function()
 		local ghost = T.use(T.Z.Shared.Ghost)
 		local v = T.use(T.Z.Shared.Vehicle)
@@ -149,6 +206,7 @@ return function(_, test)
 		local wire = T.use(T.Z.Shared.Wire)
 		app.events.Sync(p, "Race", true)
 		app.events.Start(spec, 1)
+		local original = app.race.circuit
 		for i = 1, 140 do
 			w.now = 42 + i / 10
 			w.cars[1].s = 3800 + i * 9
@@ -178,6 +236,7 @@ return function(_, test)
 		click("Повтор")
 		local r = app.race
 		assert(r.play and r.index == 0 and not app.stage3)
+		assert(r.circuit == original and not app.savedRoute)
 		app.raceStep(0.05)
 		click("Пауза")
 		local t = r.now
@@ -200,10 +259,12 @@ return function(_, test)
 		click("Повтор")
 		app.shortcut({ KeyCode = { Name = "Backspace" } })
 		assert(not app.race and app.content:FindFirstChild("Вернуться", true))
+		assert(app.savedRoute == original and original.model.Parent == nil)
 	end)
 
 	test("on-foot map, journal, choices and story result", function()
 		app.events.Sync(p, "Story", true)
+		assert(not app.savedRoute)
 		click("Журнал")
 		click("Закрыть")
 		click("Карта")

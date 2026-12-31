@@ -5,6 +5,7 @@ local Wire = require(Z.Shared.Wire)
 local G = require(Z.Shared.Geometry)
 local Circuit = require(script.Parent.Circuit)
 local Morph = require(script.Parent.Morph)
+local Cache = require(script.Parent.FormCache)
 local Replay = require(script.Parent.Replay)
 local PaceCar = require(script.Parent.PaceCar)
 local Book = require(Z.Config.Bestiary).byId
@@ -39,7 +40,15 @@ local function camera(app, r, c, dt)
 		eye = dest * C(math.sin(alpha * 2.9) * 14, 4 + alpha * 6, math.cos(alpha * 2.9) * 18)
 		target = dest
 	elseif c.anim > 0 and settings.cuts then
-		eye = eye * C(math.sin(math.pi * math.min(c.anim, 1)) * 6, 1, -2)
+		local reveal = math.sin(math.pi * math.min(c.anim, 1))
+		local z = c.form == 4
+		eye = eye
+			* C(
+				reveal * (if z then 7 else 4.5),
+				reveal * (if z then 1.7 else 0.55),
+				reveal * (if z then 3 else -1.1)
+			)
+		target = target * C(0, reveal * (if z then 2.8 else 0.8), reveal * 7.4)
 	end
 	local goal = CFrame.lookAt(eye.Position, target.Position)
 	if settings.shake and c.impact > 0 then
@@ -79,6 +88,7 @@ end
 local function smooth(r, c, i, dt)
 	local alpha = 1 - math.exp(-dt * (if i == r.index then 19 else 12))
 	local oldS, oldX = c.s, c.x
+	c.anim = math.max(0, c.anim - dt)
 	if r.now >= 0 and r.now - r.last < 0.32 and not c.finish and not c.out then
 		if i == r.index then
 			Vehicle.step(r.track, c, dt, r.now, r.world)
@@ -95,7 +105,16 @@ local function smooth(r, c, i, dt)
 	c.shownX += (c.x - oldX) + (oldX - c.shownX) * alpha
 end
 function RaceView.install(app)
+	local function freeRoute()
+		if app.savedRoute then
+			app.savedRoute.model:Destroy()
+			app.savedRoute = nil
+		end
+	end
 	function app.closeRace()
+		if app.state ~= "Results" then
+			freeRoute()
+		end
 		if not app.race then
 			return
 		end
@@ -103,10 +122,11 @@ function RaceView.install(app)
 			app.replayTape = Replay.finish(app.race)
 		end
 		PaceCar.clear(app.race)
-		for _, rig in app.race.rigs do
-			if not rig.model.Parent then
-				rig.model:Destroy()
-			end
+		Cache.clear(app.race)
+		if app.state == "Results" and app.race.quality > 1 then
+			freeRoute()
+			app.savedRoute = app.race.circuit
+			app.savedRoute.model.Parent = nil
 		end
 		app.race.model:Destroy()
 		app.race = nil
@@ -126,7 +146,8 @@ function RaceView.install(app)
 		app.leagueRace = spec.league
 		app.grid = spec.entries
 		local track = Track.get(spec.course)
-		local model = G.group(workspace, "ZCircuit")
+		local model = G.group(nil, "ZCircuit")
+		local quality = app.p.settings.quality
 		local r = {
 			spec = spec,
 			model = model,
@@ -136,6 +157,8 @@ function RaceView.install(app)
 			angle = 1,
 			cars = {},
 			rigs = {},
+			quality = quality,
+			bank = Cache.new(quality),
 			now = -spec.countdown,
 			last = -math.huge,
 			brokenMask = 0,
@@ -152,9 +175,20 @@ function RaceView.install(app)
 			local car = Vehicle.create(entry, i)
 			car.shownS, car.shownX = car.s, car.x
 			r.cars[i] = car
-			r.rigs[i] = Morph.create(model, entry, pose(track, car), 1, i == index)
+			Cache.select(r, i, 1, pose(track, car))
 		end
-		r.circuit = Circuit.build(model, track, origin, app.p.settings.quality)
+		local saved = app.savedRoute
+		if saved and saved.track == track and saved.quality == quality then
+			r.circuit = saved
+			saved.model.Parent = model
+			app.savedRoute = nil
+			Circuit.update(saved, r.now, 0, 1)
+		else
+			freeRoute()
+			r.circuit = Circuit.build(model, track, origin, quality)
+			r.circuit.quality = quality
+		end
+		model.Parent = workspace
 		app.draw()
 	end
 	function app.playReplay()
@@ -201,6 +235,7 @@ function RaceView.install(app)
 			Replay.step(r, dt)
 		else
 			r.now += dt
+			Cache.warm(r, dt)
 		end
 		if r.cars[r.view].out then
 			app.nextCamera(1)
@@ -219,18 +254,15 @@ function RaceView.install(app)
 			if car.trick and car.h > 0 then
 				cf *= A(0, math.pi * 2 * math.clamp((car.air - (car.trickAt or 0.15)) / 0.56, 0, 1), 0)
 			end
-			local nearby = math.abs(car.s - c.s) < 120
+			local dist = math.abs(car.shownS - c.shownS) % r.track.length
+			local nearby = math.min(dist, r.track.length - dist) < (if r.quality == 1 then 78 else 120)
 			local rig = r.rigs[i]
-			if rig.form ~= car.form then
-				rig.model:Destroy()
-				rig = Morph.create(r.model, car.entry, cf, car.form, i == r.index)
-				r.rigs[i] = rig
-			end
 			if car.out then
 				if rig.model.Parent then
 					rig.model.Parent = nil
 				end
 			elseif nearby or not rig.last or math.abs(r.now - rig.last) > 0.09 then
+				rig = Cache.select(r, i, car.form, cf)
 				if not rig.model.Parent then
 					rig.model.Parent = r.model
 				end

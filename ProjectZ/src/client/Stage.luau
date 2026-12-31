@@ -4,6 +4,7 @@ local G = require(Z.Shared.Geometry)
 local Creature = require(script.Parent.Creature)
 local Vehicle = require(Z.Shared.Vehicle)
 local Morph = require(script.Parent.Morph)
+local Aura = require(script.Parent.Aura)
 local Arena = require(script.Parent.Arena)
 local Stage = {}
 local C, A = CFrame.new, CFrame.Angles
@@ -148,6 +149,7 @@ function Stage.install(app)
 			end
 		else
 			Morph.pose(s.hero, pose, s.car, s.time, true)
+			Aura.draw(s, s.hero, s.car, app.p.settings)
 		end
 		if (s.last or -1) + 1 / 24 < s.time then
 			Arena.animate(s, s.time)

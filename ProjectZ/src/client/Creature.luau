@@ -575,7 +575,7 @@ function Creature.create(parent, id, frame, scale, role, detail, skin)
 	end
 	return actor
 end
-function Creature.pose(actor, cf, time, state, speed, close)
+function Creature.pose(actor, cf, time, state, speed, close, awakening)
 	local z = actor.role == "Z"
 	local seated = actor.role == "Driver"
 	local run = if state == "Run" then 1 elseif state == "Walk" then 0.55 else 0
@@ -605,8 +605,12 @@ function Creature.pose(actor, cf, time, state, speed, close)
 	if sail and speed > 20 then
 		dy += 0.46 + 0.24 * math.sin(beat * 1.4)
 	end
+	local t = if z then math.clamp(awakening or 0, 0, 1) else 0
+	local curl = t * t
+	local stretch = math.sin(t * math.pi)
 	local base = cf
-		* C(0, dy * actor.scale, 0)
+		* C(0, (dy - curl * 0.69) * actor.scale, 0)
+		* A(-curl * 0.52, stretch * 0.16, 0)
 		* A(
 			if sail then -0.25 elseif roll then -0.16 else 0,
 			if surf then 0.42 else 0,
@@ -672,6 +676,20 @@ function Creature.pose(actor, cf, time, state, speed, close)
 			rot = A(0.1, math.sin(beat * 1.91) * s * (if soar then 0.54 else 0.15), s * math.cos(beat) * 0.12)
 		else
 			rot = A(0.13 * math.sin(beat), 0.38 * math.sin(beat * 1.18), 0)
+		end
+		if t > 0 then
+			if joint.kind == "arm" then
+				rot = rot:Lerp(
+					A(0.9 * curl, -s * curl * 0.94, s * (1.84 * stretch + 0.49 * curl)),
+					math.min(1, t * 3.2)
+				)
+			elseif joint.kind == "leg" then
+				rot *= A(curl * 0.93, 0, -s * 0.31 * stretch)
+			elseif joint.kind == "head" then
+				rot *= A(-curl * 0.56 + stretch * 0.32, 0, 0)
+			elseif joint.kind == "wing" then
+				rot *= A(0, -s * 0.91 * curl, s * 0.54 * stretch)
+			end
 		end
 		joint.model:PivotTo(base * joint.offset * rot)
 	end

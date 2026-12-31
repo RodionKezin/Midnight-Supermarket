@@ -176,12 +176,18 @@ function Chassis.create(parent, entry, frame, options)
 	end
 	return car
 end
-function Chassis.pose(rig, cf, c, time, close)
+function Chassis.pose(rig, cf, c, time, close, fold)
 	rig.model:PivotTo(cf)
 	if close then
 		for _, w in rig.axles do
 			local yaw = if w.front then -c.wheel * 0.36 else 0
-			w.model:PivotTo(cf * w.cf * A(0, yaw, 0) * A(-c.s / w.r, 0, 0))
+			local offset = w.cf
+			if rig.form == 2 and (fold or 0) > 0 then
+				local side = math.sign(w.cf.Position.X)
+				local t = if w.front then fold else fold * fold
+				offset *= C(-side * 0.62 * t, 0.38 * t, 0) * A(0, 0, side * 0.81 * math.sin(t * math.pi))
+			end
+			w.model:PivotTo(cf * offset * A(0, yaw, 0) * A(-c.s / w.r, 0, 0))
 		end
 	end
 	for _, flame in rig.flames do
