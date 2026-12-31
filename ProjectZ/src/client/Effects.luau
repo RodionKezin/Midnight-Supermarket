@@ -12,7 +12,7 @@ local function post(kind, name)
 end
 local function attach(rig, quality)
 	local core = rig.model.PrimaryPart
-	local col = rig.b.light
+	local col = rig.trail or rig.b.light
 	local straps = {}
 	for _, d in { -1, 1 } do
 		local left = Instance.new("Attachment")

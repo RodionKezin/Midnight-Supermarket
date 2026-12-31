@@ -155,8 +155,14 @@ function Stage.install(app)
 		end
 		camera(app, s, dt)
 	end
+	local function display()
+		if app.page == "Workbench" then
+			return app.showroom
+		end
+		return app.stage3
+	end
 	function app.zoom(amount)
-		local s = app.stage3
+		local s = display()
 		if s then
 			s.zoom = math.clamp(s.zoom + amount, 0.71, 1.43)
 		end
@@ -166,18 +172,20 @@ function Stage.install(app)
 			return
 		end
 		local t = io.UserInputType
-		if app.stage3 and (t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch) then
-			app.stage3.grab = io
-			app.stage3.lastX = io.Position.X
+		local s = display()
+		if s and (t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch) then
+			s.grab = io
+			s.lastX = io.Position.X
 		end
 	end)
 	UIS.InputEnded:Connect(function(io)
-		if app.stage3 and app.stage3.grab == io then
-			app.stage3.grab = nil
+		local s = display()
+		if s and s.grab == io then
+			s.grab = nil
 		end
 	end)
 	UIS.InputChanged:Connect(function(io)
-		local s = app.stage3
+		local s = display()
 		if not s or app.race then
 			return
 		end

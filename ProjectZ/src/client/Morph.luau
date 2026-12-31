@@ -1,3 +1,4 @@
+local Finish = require(game:GetService("ReplicatedStorage").Z.Config.Finish)
 local Z = game:GetService("ReplicatedStorage").Z
 local G = require(Z.Shared.Geometry)
 local Bestiary = require(Z.Config.Bestiary).byId
@@ -116,9 +117,10 @@ local function megaCrest(m, f, b)
 end
 function Morph.create(parent, entry, cf, form, detail, cosmetics)
 	local b = Bestiary[entry.beast]
-	local options = cosmetics or {}
+	local options = cosmetics or Finish.resolve(entry.look or {})
 	local m = G.rig(parent, entry.beast .. "_F" .. form, cf)
 	local self = { model = m, entry = entry, form = form, b = b, detail = detail, parent = parent }
+	self.trail = options.trail
 	local paint = options.paint or Cars[entry.car].paint
 	if form == 4 then
 		self.actor = Creature.create(m, b.id, cf, 1.16, "Z", detail, options.skin)

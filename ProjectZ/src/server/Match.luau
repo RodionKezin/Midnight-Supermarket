@@ -250,7 +250,7 @@ function Match.install(app)
 					rating = p.online.rating,
 					wins = p.online.wins,
 					title = p.title,
-					canVisit = p.settings.guests,
+					canVisit = p.settings.guests and peer.garage ~= nil and peer.garage.host == peer,
 				})
 				return
 			end

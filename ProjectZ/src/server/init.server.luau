@@ -15,6 +15,18 @@ require(script.Racing).install(app, function(u, ...)
 end)
 require(script.World).install(app)
 require(script.Story).install(app)
+require(script.Inventory).install(app)
+require(script.Garages).install(app, workspace, function(player, id)
+	return player:IsFriendsWithAsync(id)
+end)
+local budget = 0
+game:GetService("RunService").Heartbeat:Connect(function(dt)
+	budget += dt
+	if budget > 0.7 then
+		budget = 0
+		app.checkBounds()
+	end
+end)
 local slot = 0
 function app.arrive(u)
 	slot += 1
@@ -26,6 +38,7 @@ function app.depart(u)
 	if u.spawnConn then
 		u.spawnConn:Disconnect()
 	end
+	app.leaveGarage(u, true)
 	app.dequeue(u, true)
 	app.quit(u, true)
 end

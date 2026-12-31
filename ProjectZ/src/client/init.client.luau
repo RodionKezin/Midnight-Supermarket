@@ -25,6 +25,7 @@ game:GetService("RunService"):BindToRenderStep("Legends", Enum.RenderPriority.Ca
 	elseif app.stage3 then
 		app.stageStep(dt)
 	end
+	app.bayStep(dt)
 	app.footStep(dt)
 	app.effects(dt)
 end)

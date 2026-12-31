@@ -133,9 +133,6 @@ function Front.preview(app)
 	if app.state == "Starter" or app.page == "Collection" then
 		local b = Bestiary.list[app.pick or 1]
 		id, car, form = b.id, Rules.Starters[b.id] or b.car, app.form or 1
-	elseif app.page == "Garage" then
-		car = app.previewCar or car
-		look = app.previewLook or look
 	end
 	local entry = { id = app.player.UserId, car = car, beast = id, look = look }
 	return entry, form
@@ -398,33 +395,5 @@ function Front.Credits(app, root)
 	)
 	K.flag(panel, 36, 481, 14, K.gold)
 	K.button(panel, 27, 566, w - 54, 61, "Назад", app.back, "prime")
-end
-function Front.Garage(app, root)
-	local Cars = require(Z.Config.Cars)
-	local id = app.previewCar or app.p.car
-	local spec = Cars[id]
-	local panel, w = app.sheet(root, spec.name, "МАСТЕРСКАЯ   /   ШАССИ")
-	for i, info in
-		{
-			{ "Мощность", spec.drive },
-			{ "Скорость", spec.speed },
-			{ "Управляемость", spec.turn },
-			{ "Сцепление", spec.grip },
-		}
-	do
-		K.text(panel, 28, 153 + (i - 1) * 61, 290, 54, info[1], 24, K.milk)
-		K.text(panel, w - 152, 153 + (i - 1) * 61, 121, 54, info[2], 24, K.gold, K.code, "right")
-	end
-	K.text(
-		panel,
-		28,
-		417,
-		w - 54,
-		51,
-		"Перетащи модель, чтобы осмотреть её.",
-		17,
-		K.ice
-	)
-	K.button(panel, 28, 561, w - 56, 64, "Назад", app.back, "prime")
 end
 return Front

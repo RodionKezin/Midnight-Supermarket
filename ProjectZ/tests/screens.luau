@@ -92,7 +92,13 @@ return function(_, test)
 		app.events.Sync(p, "Online", true)
 		click("Лига")
 		click("Пилоты, эфир и сезон")
-		app.events.Board({ scope = "local", top = { { name = "Pilot", score = 1032 } }, season = 1, rooms = {}, peers = {} })
+		app.events.Board({
+			scope = "local",
+			top = { { name = "Pilot", score = 1032 } },
+			season = 1,
+			rooms = {},
+			peers = {},
+		})
 		click("Лидеры")
 		click("В лигу")
 		click("В очередь")
@@ -135,5 +141,43 @@ return function(_, test)
 		)
 		app.stageStep(0.01)
 		assert(#app.stage3.winners == 2)
+	end)
+
+	test("workbench preview without ownership", function()
+		app.events.Sync(p, "Menu", true)
+		click("GARAGE")
+		assert(D.calls[#D.calls][1] == "Garage")
+		local bay = T.use(T.S.Bay).build(T.world.Workspace, { p = p }, 1)
+		app.events.Workshop({
+			slot = 1,
+			owner = app.player.UserId,
+			name = "Home",
+			beast = "Cryon",
+			car = "Glacier",
+			frame = bay.frame,
+			beasts = { "Cryon" },
+			cars = { "Glacier" },
+			look = {},
+			awards = 1,
+		})
+		app.events.Sync(p, "GarageWalk", true)
+		click("Мастерская")
+		app.bayStep(0.01)
+		click("Оформление")
+		click("Пион")
+		assert(not p.owned.paint1)
+		click("Купить и установить   /   90 монет")
+		assert(D.calls[#D.calls][1] == "Buy" and D.calls[#D.calls][2] == "paint1")
+		for _ = 1, 10 do
+			click("›")
+			app.bayStep(0.01)
+		end
+		click("Крыло")
+		assert(bay.logo.Text == "AERO")
+		click("К гаражу")
+		assert(bay.logo.Text == "Z   /   GARAGE")
+		click("Выйти из гаража")
+		bay.model:Destroy()
+		app.events.Sync(p, "Menu", true)
 	end)
 end

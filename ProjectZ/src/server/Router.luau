@@ -32,6 +32,9 @@ function Router.new(send)
 	end
 	function actions.Setting(u, k, v)
 		if Data.setting(u.p, k, v) then
+			if k == "guests" and u.garage and u.garage.host == u then
+				app.updateGarage(u.garage)
+			end
 			app.sync(u)
 		end
 	end
@@ -39,19 +42,6 @@ function Router.new(send)
 		if Data.bind(u.p, k, v) then
 			app.sync(u)
 		end
-	end
-	function actions.Equip(u, category, id)
-		if u.state ~= "Menu" and u.state ~= "Story" and u.state ~= "Online" then
-			return
-		end
-		if category == "beast" and u.p.beasts[id] then
-			u.p.beast = id
-		elseif category == "car" and u.p.cars[id] ~= nil then
-			u.p.car = id
-		else
-			return
-		end
-		app.sync(u)
 	end
 	function actions.Mode(u, mode)
 		if u.state ~= "Menu" and u.state ~= "Story" and u.state ~= "Online" then

@@ -21,9 +21,13 @@ local function place(u)
 	if not root then
 		return
 	end
-	local mobile = walking(u.state)
+	local room = u.garage
+	local mobile = walking(u.state) or room ~= nil
 	root.Anchored = true
-	local cf = if mobile then Atlas.sites[u.pad].spawn else CFrame.new(0, 360 + u.id % 51 * 9, 0)
+	local cf = if room
+		then room.spawn * CFrame.new((u.slotId % 3 - 1) * 4, 0, 0)
+		elseif mobile then Atlas.sites[u.pad].spawn
+		else CFrame.new(0, 360 + u.id % 51 * 9, 0)
 	local char = u.player.Character
 	char:PivotTo(cf)
 	root.AssemblyLinearVelocity = Vector3.zero

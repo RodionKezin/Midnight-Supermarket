@@ -121,9 +121,14 @@ function Pages.install(app)
 	end
 	require(script.Parent.Adventure).install(app, Pages)
 	require(script.Parent.League).install(app, Pages)
+	require(script.Parent.Workshop).install(app, Pages)
 	require(script.Parent.Foot).install(app)
 	K.connect(app)
 	function app.open(page)
+		if page == "Garage" then
+			app.send("Garage")
+			return
+		end
 		app.page = page
 		app.modal = true
 		app.pick = 1
@@ -153,9 +158,11 @@ function Pages.install(app)
 		local hub = (app.state == "Story" or app.state == "Online")
 			and app.page ~= "Collection"
 			and app.page ~= "Garage"
+		local garage = app.state == "GarageWalk" and app.page ~= "Collection"
 		app.hubUpdate = nil
 		app.hubScene(hub)
-		if hub then
+		app.bayScene(garage)
+		if hub or garage then
 			app.clearStage()
 		end
 		local render = Pages[if app.intro then "Intro" else app.page or app.state]
@@ -163,7 +170,7 @@ function Pages.install(app)
 			Dash.draw(app, root)
 		elseif render then
 			render(app, root)
-			if not hub then
+			if not hub and not garage then
 				local entry, form = Front.preview(app)
 				app.show(entry, form)
 			end
