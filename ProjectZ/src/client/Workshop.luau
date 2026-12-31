@@ -143,11 +143,21 @@ function Workshop.home(app, root)
 		18,
 		K.ice
 	)
-	K.button(root, w - 260, 9, 249, 64, if owner then "Мастерская" else "Осмотр", function()
+	function app.enterBay()
 		app.carIndex = table.find(carIds, info.car) or 1
 		app.selectBay, app.socket, app.item = 1, 1, 0
 		app.open("Workbench")
-	end, "prime")
+	end
+	K.button(
+		root,
+		w - 260,
+		9,
+		249,
+		64,
+		if owner then "Мастерская" else "Осмотр",
+		app.enterBay,
+		"prime"
+	)
 	if owner then
 		K.button(root, w - 260, 216, 249, 58, "Двигатель", function()
 			app.open("Motor")

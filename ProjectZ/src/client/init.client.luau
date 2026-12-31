@@ -9,6 +9,7 @@ function app.send(name, ...)
 end
 require(script:WaitForChild("Input")).install(app)
 require(script:WaitForChild("RaceView")).install(app)
+require(script:WaitForChild("Feedback")).install(app)
 require(script:WaitForChild("Audio")).install(app)
 require(script:WaitForChild("Effects")).install(app)
 require(script:WaitForChild("Stage")).install(app)
@@ -21,6 +22,7 @@ push.OnClientEvent:Connect(function(name, ...)
 	end
 end)
 game:GetService("RunService"):BindToRenderStep("Legends", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	app.turnModel(dt)
 	if app.race then
 		app.raceStep(dt)
 	elseif app.stage3 then
@@ -30,6 +32,7 @@ game:GetService("RunService"):BindToRenderStep("Legends", Enum.RenderPriority.Ca
 	app.footStep(dt)
 	app.companions(dt)
 	app.effects(dt)
+	app.feedback()
 end)
 while not app.p do
 	app.send("Hello", Rules.Protocol)

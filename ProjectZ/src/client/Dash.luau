@@ -1,3 +1,5 @@
+local Chart = require(script.Parent.Chart)
+local Evolution = require(game:GetService("ReplicatedStorage").Z.Shared.Evolution)
 local Forms = require(game:GetService("ReplicatedStorage").Z.Config.Forms)
 local Beasts = require(game:GetService("ReplicatedStorage").Z.Config.Bestiary).byId
 local K = require(script.Parent.Kit)
@@ -8,51 +10,12 @@ local function pad(app, root, x, y, w, h, key, label, col)
 	app.touch(button, key)
 	return button
 end
-local function map(parent, r, x, y, w)
-	local points = r.track.points
-	local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
-	for _, p in points do
-		minX, maxX = math.min(minX, p.x), math.max(maxX, p.x)
-		minY, maxY = math.min(minY, p.z), math.max(maxY, p.z)
-	end
-	local scale = w / math.max(maxX - minX, maxY - minY)
-	local function xy(point)
-		return x + (point.x - minX) * scale, y + (point.z - minY) * scale
-	end
-	local count = 56
-	for i = 1, count do
-		local a, b =
-			points[1 + math.floor(#points * (i - 1) / count)],
-			points[1 + math.floor(#points * (i % count) / count)]
-		local ax, ay = xy(a)
-		local bx, by = xy(b)
-		local len = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
-		local angle = math.deg(math.atan2(by - ay, bx - ax))
-		K.box(parent, (ax + bx - len) / 2 - 2, (ay + by) / 2 - 4, len + 4, 8, K.ink, 0.12, angle)
-	end
-	local markers = {}
-	for i = 1, #r.cars do
-		local own = i == r.view
-		local d = if own then 17 else 10
-		local m = K.pill(parent, 0, 0, d, d, if own then K.gold else K.milk)
-		m.AnchorPoint = Vector2.new(0.5, 0.5)
-		m.ZIndex = if own then 3 else 2
-		markers[i] = m
-	end
-	return function()
-		for i, c in r.cars do
-			local cursor = c.s % r.track.length / r.track.length
-			local ax, ay = xy(points[1 + math.floor(cursor * #points)])
-			markers[i].Position = UDim2.fromOffset(ax, ay)
-			markers[i].Visible = not c.out
-		end
-	end
-end
 function Dash.draw(app, root)
 	local r, w, h = app.race, app.w, app.h
 	if not r then
 		return
 	end
+	local tall = app.vertical
 	local rank = K.box(root, 8, 9, 278, 89, K.ink, 0.05)
 	K.flag(rank, 18, 14, 8, K.gold)
 	local place = K.text(rank, 14, 31, 92, 56, "", 48, K.milk, K.heavy)
@@ -74,11 +37,11 @@ function Dash.draw(app, root)
 			K.code
 		)
 	end
-	local updateMap = map(root, r, w - 197, 90, 170)
+	local updateMap = Chart.race(root, r, w - 188, 80, 156)
 	K.button(root, w - 180, 6, 170, 56, "Выйти", function()
-		app.send("Leave")
+		app.quitMenu(true)
 	end, "dark")
-	local count = K.text(root, w / 2 - 196, 80, 392, 128, "", 94, K.gold, K.heavy, "center")
+	local count = K.text(root, w / 2 - 196, if tall then 246 else 80, 392, 128, "", 94, K.gold, K.heavy, "center")
 	count.TextStrokeColor3 = G.color(K.ink)
 	count.TextStrokeTransparency = 0.08
 	local bar = K.box(root, w / 2 - 174, h - 115, 348, 110, K.ink, 0.08)
@@ -88,18 +51,19 @@ function Dash.draw(app, root)
 	local fuel = K.meter(bar, 151, 44, 178, 12, 1, K.mint)
 	local nitro = K.meter(bar, 151, 66, 178, 7, 1, K.gold)
 	local skill = K.text(bar, 151, 76, 176, 28, "", 16, K.ice, K.bold)
-	local badge = K.box(root, 8, if app.touchScreen then 188 else 110, 268, 76, K.ink, 0.09)
+	local badge = K.box(root, if tall then 296 else 8, if tall then 9 else 150, 268, 76, K.ink, 0.09)
 	local power = K.text(badge, 12, 4, 244, 32, "", 19, K.milk)
 	local transform = K.text(badge, 12, 38, 244, 29, "", 17, K.mint)
-	local guide = K.box(root, w / 2 - 270, 8, 540, 59, K.ink, 0.1)
+	local guide = K.box(root, if tall then 8 else w / 2 - 270, if tall then 158 else 8, 540, 59, K.ink, 0.1)
 	local prompt = K.text(guide, 10, 2, 520, 55, "", 19, K.gold, K.bold, "center")
 	local chain = K.text(root, w / 2 - 230, h - 182, 460, 58, "", 29, K.gold, K.heavy, "center")
 	chain.TextStrokeTransparency = 0.16
 	chain.TextStrokeColor3 = G.color(K.ink)
+	local driving = K.box(root, 0, 0, w, h)
 	if app.touchScreen and r.index > 0 then
 		local factor = app.p.settings.buttons / 10
-		local baseY = if app.vertical then h - 163 else h - 14
-		local panel = K.box(root, 14, baseY - 198 * factor, 260, 198)
+		local baseY = if tall then h - 211 else h - 14
+		local panel = K.box(driving, 14, baseY - 198 * factor, 260, 198)
 		local zoom = Instance.new("UIScale")
 		zoom.Scale = factor
 		zoom.Parent = panel
@@ -107,18 +71,29 @@ function Dash.draw(app, root)
 		pad(app, panel, 118, 92, 108, 106, "Right", "▶")
 		pad(app, panel, 0, 4, 110, 76, "Drift", "Дрифт")
 		pad(app, panel, 118, 4, 108, 76, "Trick", "Трюк")
-		local rhs = K.box(root, w - 14 - 282 * factor, baseY - 289 * factor, 282, 289)
+		local rhs = K.box(driving, w - 14 - 282 * factor, baseY - 289 * factor, 282, 289)
 		zoom:Clone().Parent = rhs
 		pad(app, rhs, 2, 178, 126, 111, "Brake", "Стоп")
 		pad(app, rhs, 138, 178, 141, 111, "Throttle", "Газ", "prime")
 		pad(app, rhs, 2, 89, 126, 80, "Evolve", "Форма")
 		pad(app, rhs, 138, 89, 141, 80, "Boost", "Нитро", "red")
 		pad(app, rhs, 68, 0, 211, 78, "Power", "Приём")
-		pad(app, root, 10, 115, 136, 64, "Camera", "Вид")
-	elseif r.index > 0 then
-		local keys = app.p.keys
+		pad(
+			app,
+			driving,
+			if tall then 297 else w - 327,
+			if tall then 96 else 6,
+			136,
+			if tall then 51 else 56,
+			"Camera",
+			"Вид"
+		)
+	elseif r.index > 0 and not tall then
+		local keys = if app.padActive
+			then { Drift = "X", Boost = "A", Trick = "LB", Power = "RB", Evolve = "Y", Camera = "R3" }
+			else app.p.keys
 		K.text(
-			K.box(root, 8, h - 71, 435, 58, K.ink, 0.15),
+			K.box(driving, 8, h - 71, 435, 58, K.ink, 0.15),
 			10,
 			0,
 			415,
@@ -128,7 +103,7 @@ function Dash.draw(app, root)
 			K.milk
 		)
 		K.text(
-			K.box(root, w - 441, h - 71, 433, 58, K.ink, 0.15),
+			K.box(driving, w - 441, h - 71, 433, 58, K.ink, 0.15),
 			10,
 			0,
 			413,
@@ -163,10 +138,37 @@ function Dash.draw(app, root)
 			if i == r.index then K.gold else K.milk
 		)
 	end
+	if app.confirmLeave then
+		K.box(root, 0, 0, w, h, K.ink, 0.38).Active = true
+		local box = K.box(root, w / 2 - 276, h / 2 - 97, 552, 194, K.ink)
+		app.exitPanel = box
+		K.text(
+			box,
+			22,
+			18,
+			508,
+			56,
+			if r.index > 0
+				then "Выйти из заезда? Гонка продолжается."
+				else "Завершить просмотр?",
+			23,
+			K.paper,
+			K.bold,
+			"center",
+			true
+		)
+		K.button(box, 22, 102, 247, 66, "Остаться", function()
+			app.quitMenu(false)
+		end, "prime")
+		K.button(box, 283, 102, 247, 66, "Подтвердить", function()
+			app.send("Leave")
+		end, "line")
+	end
 	app.raceHUD = function(session, c)
 		grid.Visible = session.now < -3.18 and session.index > 0
 		local own = session.cars[session.index]
 		spectator.Visible = not own or own.out or own.finish == true
+		driving.Visible = not spectator.Visible and not grid.Visible
 		if spectator.Visible then
 			watching.Text = (if own and own.out then "Выбыл   /   " else "Эфир   /   ") .. c.entry.name
 		end
@@ -195,22 +197,32 @@ function Dash.draw(app, root)
 		local beast = Beasts[c.entry.beast]
 		local a = beast.powers[c.form]
 		local f = Forms[c.form + 1]
+		local cost = Evolution.cost(c, session.world)
+		local cooldown = if c.formCd > 0 then string.format("   %.1f с", c.formCd) else ""
 		power.Text = a.name
 			.. (if c.powerCd > 0 then string.format("   %.1f с", c.powerCd) else "   ·   " .. a.cost)
 		transform.Text = (if c.formTime > 0 then math.ceil(c.formTime) .. " с     " else "")
 			.. (
 				if c.form < c.entry.formLimit and f
-					then "→  " .. f.name .. "   " .. f.cost
+					then "→  " .. f.name .. "   " .. cost .. cooldown
 					else Forms[c.form].title
 			)
 		local tutorial = session.spec.mode == "Tutorial"
 		guide.Visible = c.primed or tutorial or session.spec.goal ~= nil
 		if c.primed then
+			prompt.TextColor3 = G.color(K.gold)
 			prompt.Text = "Атака!  Смени полосу или нажми «Приём»"
-		elseif session.spec.goal and (not tutorial or session.now > 4) then
-			prompt.Text = session.spec.goal
+		elseif session.spec.goal and not tutorial then
+			local spec = session.spec
+			local total = spec.target
+			local show = total and spec.objective ~= "place"
+			local current = if show then math.min(total, c.objective or 0) else 0
+			prompt.Text = spec.goal .. (if show then "    " .. current .. "/" .. total else "")
+			prompt.TextColor3 = G.color(if show and current >= total then K.mint else K.gold)
 		elseif tutorial then
-			local k = app.p.keys
+			local k = if app.padActive
+				then { Throttle = "RT", Drift = "X", Trick = "LB", Boost = "A", Evolve = "Y", Power = "RB" }
+				else app.p.keys
 			local function key(name, word)
 				return if app.touchScreen then word else k[name]
 			end
@@ -218,8 +230,14 @@ function Dash.draw(app, root)
 				then "Жми "
 					.. key("Throttle", "газ")
 					.. " перед стартом. Держись по центру"
+				elseif
+					session.spec.objective == "boosts" and (c.objective or 0) < 1
+				then "Для зачёта включи нитро   " .. key(
+					"Boost",
+					"«Нитро»"
+				)
 				elseif c.h > 1 then "В воздухе нажми " .. key("Trick", "«Трюк»")
-				elseif c.form < 4 and f and c.energy >= f.cost and c.formCd <= 0 then "Нажми " .. key(
+				elseif c.form < 4 and f and c.energy >= cost and c.formCd <= 0 then "Нажми " .. key(
 					"Evolve",
 					"«Форма»"
 				) .. "  →  " .. f.name

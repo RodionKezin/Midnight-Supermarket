@@ -15,6 +15,7 @@ for _, name in
 		"forms",
 		"music",
 		"screens",
+		"controls",
 		"adventure",
 		"online",
 		"garage",

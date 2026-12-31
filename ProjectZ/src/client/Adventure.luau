@@ -109,7 +109,7 @@ function Adventure.Home(app, root)
 		button.Visible = near ~= nil
 		if near then
 			local station = near.kind == "station"
-			caption.Text = (if app.touchScreen then "" else "[E]   ")
+			caption.Text = (if app.touchScreen then "" elseif app.padActive then "[X]   " else "[E]   ")
 				.. (
 					if active(q, near, app.p)
 						then "К заданию"

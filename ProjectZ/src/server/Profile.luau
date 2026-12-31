@@ -183,6 +183,9 @@ function Data.read(raw: any): Profile
 	elseif p.version == 2 then
 		p.version, p.ghosts = 3, {}
 	end
+	if p.version == 3 and type(p.settings) == "table" and p.settings.rumble == nil then
+		p.settings.rumble = Rules.Defaults.rumble
+	end
 	Data.validate(p)
 	if p.online.season < Rules.Season then
 		p.online = Data.fresh().online

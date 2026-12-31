@@ -30,6 +30,7 @@ return table.freeze({
 		quality = 2,
 		flash = true,
 		shake = true,
+		rumble = true,
 		cuts = true,
 		assist = true,
 		auto = false,

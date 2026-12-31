@@ -27,7 +27,7 @@ local function camera(app, scene, dt)
 		cf = CFrame.lookAt((origin * A(0, t * 0.38, 0) * C(0, 81, 116)).Position, (origin * C(0, 6, 0)).Position)
 	elseif mode == "Champion" then
 		cf = Arena.ringFrame(1.51 + t * 0.827, 68.1) * C(5, 3.5, -10) * A(-0.13, 0.41, 0) * A(0, math.pi, 0)
-	elseif app.state == "Results" and not app.page then
+	elseif app.state == "Results" and scene.podium then
 		cf = CFrame.lookAt(
 			(origin * C(1.8 * math.sin(t * 0.35), 8, -27)).Position,
 			(origin * C(8.7, 3.9, 0)).Position
@@ -167,6 +167,24 @@ function Stage.install(app)
 			s.zoom = math.clamp(s.zoom + amount, 0.71, 1.43)
 		end
 	end
+	local spin, zoom = 0, 0
+	function app.turnModel(dt)
+		local s = display()
+		if not app.padActive or not s or app.race then
+			return
+		end
+		s.yaw += dt * 3 * spin
+		app.zoom(-dt * zoom * 0.85)
+	end
+	local function reset()
+		spin, zoom = 0, 0
+		local s = display()
+		if s then
+			s.grab = nil
+		end
+	end
+	UIS.WindowFocusReleased:Connect(reset)
+	UIS.GamepadDisconnected:Connect(reset)
 	UIS.InputBegan:Connect(function(io, processed)
 		if processed or app.race then
 			return
@@ -179,6 +197,9 @@ function Stage.install(app)
 		end
 	end)
 	UIS.InputEnded:Connect(function(io)
+		if io.KeyCode == Enum.KeyCode.Thumbstick2 then
+			reset()
+		end
 		local s = display()
 		if s and s.grab == io then
 			s.grab = nil
@@ -193,8 +214,8 @@ function Stage.install(app)
 		if kind == Enum.UserInputType.MouseWheel then
 			app.zoom(-io.Position.Z * 0.12)
 		elseif io.KeyCode == Enum.KeyCode.Thumbstick2 then
-			s.yaw += io.Position.X * 0.12
-			app.zoom(io.Position.Y * 0.016)
+			spin = if math.abs(io.Position.X) > 0.14 then io.Position.X else 0
+			zoom = if math.abs(io.Position.Y) > 0.14 then io.Position.Y else 0
 		elseif s.grab and (io == s.grab or kind == Enum.UserInputType.MouseMovement) then
 			s.yaw += (io.Position.X - s.lastX) * 0.011
 			s.lastX = io.Position.X

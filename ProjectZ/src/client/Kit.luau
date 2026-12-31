@@ -91,7 +91,7 @@ function Kit.button(root, x, y, w, h, label, action, style, glyph)
 		b,
 		if glyph then 52 else 9,
 		0,
-		w - (if glyph then 65 else 18),
+		w - (if glyph then 65 else 18) - (if style == "prime" and w > 200 then 28 else 0),
 		h,
 		label,
 		math.min(math.floor(h * 0.47), 27),
@@ -174,7 +174,9 @@ function Kit.connect(app)
 	local scale = Instance.new("UIScale")
 	scale.Parent = stage
 	app.stage = stage
-	app.touchScreen = UIS.TouchEnabled
+	if app.touchScreen == nil then
+		app.touchScreen = UIS.TouchEnabled
+	end
 	local function adapt()
 		local size = full.AbsoluteSize
 		local vertical = size.X < 0.98 * size.Y

@@ -13,11 +13,14 @@ return function(T, test)
 		end
 		w.cars[1].trick, w.cars[2].branch = true, true
 		w.broken[2] = 10
+		w.spec.objective = "skills"
+		w.cars[1].stats.skills = 7
 		local bytes = Wire.encode(w)
 		local read = Wire.decode(bytes, 12)
 		print("snapshot", buffer.len(bytes), "bytes")
 		assert(read.cars[1].trick and read.cars[2].branch and read.broken == 2)
-		assert(not Wire.decode(bytes, 11) and buffer.len(bytes) < 900)
+		assert(not Wire.decode(bytes, 11) and buffer.len(bytes) == 646)
+		assert(read.cars[1].objective == 7 and not w.cars[1].objective)
 		for i, c in w.cars do
 			assert(math.abs(c.s - read.cars[i].s) < 0.01 and math.abs(c.x - read.cars[i].x) < 0.01)
 			assert(c.place == read.cars[i].place)

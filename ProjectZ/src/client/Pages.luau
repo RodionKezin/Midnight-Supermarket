@@ -1,4 +1,6 @@
 local Z = game:GetService("ReplicatedStorage").Z
+local Chart = require(script.Parent.Chart)
+local Track = require(Z.Shared.Track)
 local Courses = require(Z.Config.Courses)
 local K = require(script.Parent.Kit)
 local Dash = require(script.Parent.Dash)
@@ -20,9 +22,21 @@ function Pages.Courses(app, root)
 	local panel, w =
 		Pages.sheet(app, root, "Свободный заезд", "АКАДЕМИЯ    /    ДВА КРУГА")
 	for i, course in Courses.list do
-		K.button(panel, 24, 140 + (i - 1) * 80, w - 48, 68, course.name, function()
+		local button = K.button(panel, 24, 132 + (i - 1) * 83, w - 48, 77, "", function()
 			app.send("Race", "Cup", course.id)
-		end, "prime")
+		end, "line")
+		button.Name = course.name
+		local t = Track.get(course.id)
+		Chart.draw(button, t, 12, 8, 60, true)
+		K.text(button, 94, 4, w - 177, 38, course.name, 23, K.milk, K.heavy)
+		local info = (if course.region == "Capital" then "Столица" else "Рубеж")
+			.. "    •    "
+			.. course.gates
+			.. " ворот    •    "
+			.. math.floor(t.length)
+			.. " ст."
+		K.text(button, 94, 41, w - 173, 29, info, 16, K.ice, K.body)
+		K.text(button, w - 85, 9, 25, 52, "›", 32, K.gold, K.heavy, "right")
 	end
 	K.button(panel, 24, 470, w - 48, 66, "Учебный заезд   /   Все формы", function()
 		app.send("Tutorial")
@@ -175,6 +189,9 @@ function Pages.install(app)
 		app.draw()
 	end
 	function app.draw()
+		if app.beforeDraw then
+			app.beforeDraw()
+		end
 		if app.content then
 			app.content:Destroy()
 		end
@@ -199,6 +216,9 @@ function Pages.install(app)
 		end
 		if app.race and app.race.play then
 			Replay.draw(app, root)
+			if app.focus then
+				app.focus()
+			end
 			return
 		end
 		local render = Pages[if app.intro then "Intro" else app.page or app.state]
@@ -210,6 +230,9 @@ function Pages.install(app)
 				local entry, form = Front.preview(app)
 				app.show(entry, form)
 			end
+		end
+		if app.focus then
+			app.focus()
 		end
 	end
 	function app.events.Results(id, rows, index, mode, course, summary, standing, reward)
@@ -239,6 +262,7 @@ function Pages.install(app)
 				app.invite = nil
 			end
 			app.page, app.modal, app.results, app.rebind = nil, nil, nil, nil
+			app.confirmLeave, app.exitPanel = nil, nil
 			app.pick, app.form = 1, 1
 			app.intro = if state == "Starter" and p.settings.cuts then 1 else nil
 			if state == "Race" or state == "Watch" then

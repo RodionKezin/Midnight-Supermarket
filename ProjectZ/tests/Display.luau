@@ -18,21 +18,23 @@ local function signal()
 		end,
 	}
 end
-local function create()
-	local T = build()
-	local r = T.r
-	local size = r.Vector2.new(1440, 810)
-	local events = {}
-	local function event(obj, key)
-		if not events[obj] then
-			events[obj] = {}
-		end
-		local e = events[obj]
-		if not e[key] then
-			e[key] = signal()
-		end
-		return e[key]
+local registered = false
+local events = {}
+local function event(obj, key)
+	if not events[obj] then
+		events[obj] = {}
 	end
+	local e = events[obj]
+	if not e[key] then
+		e[key] = signal()
+	end
+	return e[key]
+end
+local function register(r)
+	if registered then
+		return
+	end
+	registered = true
 	for class, props in
 		{
 			GuiObject = {
@@ -54,7 +56,10 @@ local function create()
 			end)
 		end
 	end
-	r.implementMethod("Instance", "WaitForChild", function(obj, key)
+	r.implementMethod("Instance", "WaitForChild", function(obj, key, timeout)
+		if timeout then
+			return obj:FindFirstChild(key)
+		end
 		return assert(obj:FindFirstChild(key), key)
 	end)
 	r.implementMethod("Instance", "GetPropertyChangedSignal", event)
@@ -67,6 +72,19 @@ local function create()
 	r.implementMethod("ParticleEmitter", "Emit", function(_, n)
 		assert(n <= 128)
 	end)
+	for _, class in { "RemoteEvent", "UnreliableRemoteEvent" } do
+		for _, method in { "FireServer", "FireClient", "FireAllClients" } do
+			r.implementMethod(class, method, function(obj, ...)
+				event(obj, method):fire(...)
+			end)
+		end
+	end
+end
+local function create()
+	local T = build()
+	local r = T.r
+	register(r)
+	local size = r.Vector2.new(1440, 810)
 	local user = r.Instance.new("Player")
 	user.Name = "Local"
 	user.UserId = 123
@@ -88,7 +106,18 @@ local function create()
 		end,
 	}
 	local delayed = {}
+	local preferred = signal()
 	local inputs = {
+		PreferredInput = r.Enum.PreferredInput.KeyboardAndMouse,
+		GamepadConnected = signal(),
+		GamepadDisconnected = signal(),
+		GetFocusedTextBox = function(self)
+			return self.textbox
+		end,
+		GetPropertyChangedSignal = function(_, k)
+			assert(k == "PreferredInput")
+			return preferred
+		end,
 		TouchEnabled = false,
 		InputBegan = signal(),
 		InputChanged = signal(),
@@ -138,6 +167,11 @@ local function create()
 			return { gas = 1, steer = 0, drift = false }
 		end,
 	}
+	local packets = {}
+	event(T.Z.Input, "FireServer"):Connect(function(...)
+		table.insert(packets, { ... })
+	end)
+	T.use(T.C.Input).install(app)
 	T.use(T.C.Stage).install(app)
 	T.use(T.C.RaceView).install(app)
 	T.use(T.C.Pages).install(app)
@@ -153,6 +187,16 @@ local function create()
 			callback()
 		end
 	end
-	return { app = app, T = T, click = click, calls = calls, flush = flush, services = services }
+	return {
+		app = app,
+		T = T,
+		click = click,
+		calls = calls,
+		flush = flush,
+		services = services,
+		packets = packets,
+		signal = signal,
+		event = event,
+	}
 end
 return create

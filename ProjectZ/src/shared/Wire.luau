@@ -31,6 +31,7 @@ local bytes = {
 	{ "air", 50 },
 	{ "capacity", 1 },
 	{ "nextGate", 1 },
+	{ "objective", 1 },
 	{ "wheel", 100, 120 },
 	{ "roll", 200, 128 },
 	{ "pitch", 100, 128 },
@@ -75,7 +76,10 @@ function Wire.encode(w)
 			offset += 2
 		end
 		for _, field in bytes do
-			buffer.writeu8(b, offset, quant((c[field[1]] or 0) * field[2] + (field[3] or 0)))
+			local value = if field[1] == "objective"
+				then math.floor(c.stats[w.spec.objective] or 0)
+				else c[field[1]] or 0
+			buffer.writeu8(b, offset, quant(value * field[2] + (field[3] or 0)))
 			offset += 1
 		end
 	end
