@@ -158,6 +158,13 @@ function Kit.time(seconds)
 	local ms = math.max(0, math.floor(seconds * 1000 + 0.5))
 	return string.format("%d:%02d.%03d", math.floor(ms / 60000), math.floor(ms / 1000) % 60, ms % 1000)
 end
+-- Keep the minimum design space and move edge controls out to the device's safe insets.
+function Kit.viewport(size)
+	local vertical = size.X < 0.98 * size.Y
+	local w, h = if vertical then 760 else 1280, if vertical then 1230 else 720
+	local scale = math.max(0.05, math.min(size.X / w, size.Y / h))
+	return math.max(w, math.floor(size.X / scale)), math.max(h, math.floor(size.Y / scale)), scale, vertical
+end
 function Kit.connect(app)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Legends"
@@ -179,11 +186,10 @@ function Kit.connect(app)
 	end
 	local function adapt()
 		local size = full.AbsoluteSize
-		local vertical = size.X < 0.98 * size.Y
-		app.w, app.h = if vertical then 760 else 1280, if vertical then 1230 else 720
-		app.vertical = vertical
-		stage.Size = U(app.w, app.h)
-		scale.Scale = math.max(0.05, math.min(size.X / app.w, size.Y / app.h))
+		local w, h, zoom, vertical = Kit.viewport(size)
+		app.w, app.h, app.vertical = w, h, vertical
+		stage.Size = U(w, h)
+		scale.Scale = zoom
 		if app.draw then
 			app.draw()
 		end

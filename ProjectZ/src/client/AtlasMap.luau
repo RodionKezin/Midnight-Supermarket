@@ -21,13 +21,21 @@ local function road(panel, x, y, dx, dy, col, thickness)
 end
 function AtlasMap.draw(app, root, locate, goal)
 	local tall = app.vertical
-	local w, h = if tall then app.w - 36 else 541, if tall then 528 else 652
-	local map = K.box(root, if tall then 18 else app.w - w - 18, if tall then 12 else 30, w, h, K.ink, 0.04)
+	local w, h = if tall then math.min(724, app.w - 36) else 541, if tall then math.min(720, app.h - 702) else 652
+	local map = K.box(
+		root,
+		if tall then (app.w - w) / 2 else app.w - w - 18,
+		if tall then (app.h - 674 - h) / 2 else (app.h - 652) / 2,
+		w,
+		h,
+		K.ink,
+		0.04
+	)
 	local region = Atlas.regions[app.region]
 	local hot = app.region == "Frontier"
-	local radius = if tall then 205 else 245
+	local radius = if tall then math.min(286, (h - 118) / 2) else 245
 	local scale = radius / 182
-	local cx, cy = w * 0.5, if tall then 250 else 309
+	local cx, cy = w * 0.5, h / 2 - 15
 	local land = if hot then "633E43" else "215456"
 	local coast = if hot then "985244" else "28717A"
 	local function xy(point)

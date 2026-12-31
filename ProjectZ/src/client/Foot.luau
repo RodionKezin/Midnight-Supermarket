@@ -17,6 +17,12 @@ local function follow(app, cam, hrp)
 		app.pivot = nil
 	end
 end
+function Foot.bearing(camera, offset)
+	local right = camera.RightVector
+	local side = right.X * offset.X + right.Z * offset.Z
+	local ahead = right.Z * offset.X - right.X * offset.Z
+	return math.deg(math.atan2(side, ahead))
+end
 function Foot.install(app)
 	local mark = G.rig(nil, "Objective", C())
 	for _, s in { -1, 1 } do
@@ -81,7 +87,7 @@ function Foot.install(app)
 			mark:PivotTo(CFrame.lookAt(at, view))
 		end
 		if app.hubUpdate then
-			app.hubUpdate(app.nearby, distance)
+			app.hubUpdate(app.nearby, distance, Foot.bearing(cam.CFrame, target.at - pos))
 		end
 	end
 end

@@ -6,6 +6,30 @@ local Beasts = require(game:GetService("ReplicatedStorage").Z.Config.Bestiary).b
 local K = require(script.Parent.Kit)
 local G = require(game:GetService("ReplicatedStorage").Z.Shared.Geometry)
 local Dash = {}
+local pulses = {
+	blocks = "КОНТРПРИЁМ",
+	stunts = "ЧИСТЫЙ ТРЮК   +160",
+	cells = "ЯЧЕЙКА   + НИТРО",
+	blasts = "ЯЩИК РАЗБИТ",
+}
+local function condition(c)
+	if c.fall > 0 then
+		return "ВОЗВРАТ", K.orange
+	end
+	if c.slow > 0 then
+		return "ЗАМЕДЛЕНИЕ", K.orange
+	end
+	if c.shield > 0 then
+		return "ЩИТ", K.mint
+	end
+	if c.guard > 0 then
+		return "ЗАЩИТА", K.ice
+	end
+	if c.effect > 0 then
+		return "ПРИЁМ", K.mint
+	end
+	return nil, K.gold
+end
 local function pad(app, root, x, y, w, h, key, label, col)
 	local button = K.button(root, x, y, w, h, label, nil, col)
 	app.touch(button, key)
@@ -200,7 +224,9 @@ function Dash.draw(app, root)
 			elseif n > 0 then tostring(n)
 			elseif session.now < 0.85 then "СТАРТ"
 			else ""
-		status.Text = string.upper(c.entry.beast) .. "  " .. ({ "I", "II", "III", "Z" })[c.form]
+		local effect, tint = condition(c)
+		status.TextColor3 = G.color(tint)
+		status.Text = (effect or string.upper(c.entry.beast)) .. "  " .. ({ "I", "II", "III", "Z" })[c.form]
 		fuel.Size = UDim2.fromScale(math.clamp(c.energy / c.capacity, 0, 1), 1)
 		nitro.Size = UDim2.fromScale(math.clamp(c.nitro / 100, 0, 1), 1)
 		skill.Text = math.floor(c.energy) .. "   /   НИТРО " .. math.floor(c.nitro)
@@ -208,6 +234,9 @@ function Dash.draw(app, root)
 		local a = beast.powers[c.form]
 		local f = Forms[c.form + 1]
 		local cost = Evolution.cost(c, session.world)
+		power.TextColor3 = G.color(if c.energy < a.cost or c.powerCd > 0 then K.ice else K.milk)
+		transform.TextColor3 =
+			G.color(if c.form < c.entry.formLimit and (c.formCd > 0 or c.energy < cost) then K.grey else K.mint)
 		local cooldown = if c.formCd > 0 then string.format("   %.1f с", c.formCd) else ""
 		power.Text = a.name
 			.. (if c.powerCd > 0 then string.format("   %.1f с", c.powerCd) else "   ·   " .. a.cost)
@@ -221,7 +250,13 @@ function Dash.draw(app, root)
 		guide.Visible = c.primed or tutorial or session.spec.goal ~= nil
 		if c.primed then
 			prompt.TextColor3 = G.color(K.gold)
-			prompt.Text = "Атака!  Смени полосу или нажми «Приём»"
+			local counter = if app.touchScreen
+				then "«Приём»"
+				elseif app.padActive then "RB"
+				else app.p.keys.Power
+			prompt.Text = if c.energy >= 5
+				then "Атака!  Смени полосу или нажми " .. counter
+				else "Атака!  Срочно смени полосу"
 		elseif session.spec.goal and not tutorial then
 			local spec = session.spec
 			local total = spec.target
@@ -267,8 +302,11 @@ function Dash.draw(app, root)
 					.. key("Drift", "«Дрифт»")
 					.. ", затем отпусти"
 		end
-		chain.Text = if c.trick
-			then "ВРАЩЕНИЕ"
+		local cue = c.cueTime and session.now - c.cueTime < 0.94 and session.now >= c.cueTime
+		chain.TextColor3 = G.color(if cue then K.mint else K.gold)
+		chain.Text = if cue
+			then pulses[c.cue]
+			elseif c.trick then "ВРАЩЕНИЕ"
 			elseif c.drifting then "ДРИФТ  +" .. math.floor(c.charge * 100)
 			elseif c.draft then "ВОЗДУШНЫЙ КАРМАН"
 			elseif c.combo > 1 then "СЕРИЯ   ×" .. c.combo

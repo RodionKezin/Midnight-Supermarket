@@ -111,8 +111,23 @@ def sun(power, pos, color):
     obj.rotation_euler = (-Vector(pos)).to_track_quat("-Z", "Y").to_euler()
 
 
-sun(3.25, (-5, 5, 10), (1, .87, .72))
-sun(1.65, (4, -3, 4), (.68, .87, 1))
+if job.get("light") == "Crater":
+    sky.inputs[0].default_value = (.81, .32, .20, 1)
+    sky.inputs[1].default_value = .57
+    sun(4.8, (5, 7, 4), (1, .59, .32))
+    sun(1.84, (-3, -6, 5), (.63, .66, 1))
+elif job.get("light") == "Prism":
+    sky.inputs[0].default_value = (.17, .22, .45, 1)
+    sky.inputs[1].default_value = .49
+    sun(3.1, (4, 8, 5), (.29, .73, 1))
+    sun(1.9, (-4, -3, 6), (.86, .62, 1))
+elif job.get("light") == "Canopy":
+    sky.inputs[0].default_value = (.94, .61, .51, 1)
+    sun(4.2, (4, 3, 5), (1, .73, .45))
+    sun(1.75, (-6, -4, 5), (.68, .83, 1))
+else:
+    sun(3.25, (-5, 5, 10), (1, .87, .72))
+    sun(1.65, (4, -3, 4), (.68, .87, 1))
 cam = data.cameras.new("Review")
 camera = data.objects.new("Review", cam)
 objects.link(camera)

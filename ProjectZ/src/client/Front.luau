@@ -12,13 +12,14 @@ local function heading(root, x, y)
 	K.box(seal, -3, 69, 101, 20, K.gold, 0, -6)
 	K.box(seal, 11, 38, 83, 8, K.orange, 0, -6)
 	K.text(root, x + 135, y, 331, 36, "M O N S T E R   K A R T", 21, K.paper, K.heavy)
-	K.text(root, x + 126, y + 22, 342, 82, "LEGENDS", 66, K.milk, K.heavy)
+	K.text(root, x + 126, y + 22, 314, 82, "LEGENDS", 61, K.milk, K.heavy)
 	K.stripe(root, x + 463, y + 31, 48, K.orange)
 end
 function Front.Menu(app, root)
 	local w = if app.vertical then 720 else 536
-	local y = if app.vertical then app.h - 696 else 14
-	local panel = K.box(root, 16, y, w, 686, K.ink, 0.035)
+	local y = if app.vertical then app.h - 696 else (app.h - 686) / 2
+	app.panelWidth = w
+	local panel = K.box(root, if app.vertical then (app.w - w) / 2 else 16, y, w, 686, K.ink, 0.035)
 	K.box(panel, 0, 0, 6, 686, K.gold)
 	heading(panel, 27, 19)
 	K.box(panel, 32, 150, w - 65, 2, K.grey, 0.46)

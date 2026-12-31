@@ -32,6 +32,7 @@ local bytes = {
 	{ "capacity", 1 },
 	{ "nextGate", 1 },
 	{ "objective", 1 },
+	{ "pulses", 1 },
 	{ "wheel", 100, 120 },
 	{ "roll", 200, 128 },
 	{ "pitch", 100, 128 },
@@ -47,6 +48,23 @@ local stride = 5 + #pairs16 * 2 + #bytes
 local header = 10
 local function quant(n)
 	return math.clamp(math.round(n), 0, 255)
+end
+-- Four two-bit rolling counters. A dropped datagram delays the cue instead of losing it.
+local pulseNames = { "blocks", "stunts", "cells", "blasts" }
+local function packPulses(stats)
+	return stats.blocks % 4 + stats.stunts % 4 * 4 + stats.cells % 4 * 16 + stats.blasts % 4 * 64
+end
+function Wire.changed(previous, current)
+	if not previous or previous == current then
+		return nil
+	end
+	local diff = bit32.bxor(previous, current)
+	for i, name in pulseNames do
+		if bit32.extract(diff, (i - 1) * 2, 2) ~= 0 then
+			return name
+		end
+	end
+	return nil
 end
 function Wire.encode(w)
 	local b = buffer.create(header + stride * #w.cars)
@@ -78,6 +96,7 @@ function Wire.encode(w)
 		for _, field in bytes do
 			local value = if field[1] == "objective"
 				then math.floor(c.stats[w.spec.objective] or 0)
+				elseif field[1] == "pulses" then packPulses(c.stats)
 				else c[field[1]] or 0
 			buffer.writeu8(b, offset, quant(value * field[2] + (field[3] or 0)))
 			offset += 1

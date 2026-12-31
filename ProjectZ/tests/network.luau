@@ -2,6 +2,24 @@ return function(T, test)
 	local Z, S, use = T.Z, T.S, T.use
 	local Router, Racing, Data = use(S.Router), use(S.Racing), use(S.Profile)
 	local Wire, Race, Pilots = use(Z.Shared.Wire), use(Z.Shared.Race), use(Z.Shared.Pilots)
+	test("event counters ignore duplicates, work across dropped frames and wrap at four", function()
+		local w = Race.create({ course = "Crown", mode = "Cup", entries = { Pilots.entry(1, 1) }, countdown = 0 })
+		local function read()
+			return Wire.decode(Wire.encode(w), 1).cars[1].pulses
+		end
+		local previous = read()
+		assert(not Wire.changed(nil, previous))
+		for _, name in { "cells", "stunts", "blocks", "blasts" } do
+			for n = 1, 5 do
+				w.cars[1].stats[name] = n
+				local current = read()
+				assert(Wire.changed(previous, current) == name and not Wire.changed(current, current))
+				previous = current
+			end
+		end
+		w.cars[1].stats.blocks += 2
+		assert(Wire.changed(previous, read()) == "blocks")
+	end)
 	test("frame with twelve drivers", function()
 		local entries = {}
 		for i = 1, 12 do
@@ -19,7 +37,7 @@ return function(T, test)
 		local read = Wire.decode(bytes, 12)
 		print("snapshot", buffer.len(bytes), "bytes")
 		assert(read.cars[1].trick and read.cars[2].branch and read.broken == 2)
-		assert(not Wire.decode(bytes, 11) and buffer.len(bytes) == 646)
+		assert(not Wire.decode(bytes, 11) and buffer.len(bytes) == 658)
 		assert(read.cars[1].objective == 7 and not w.cars[1].objective)
 		for i, c in w.cars do
 			assert(math.abs(c.s - read.cars[i].s) < 0.01 and math.abs(c.x - read.cars[i].x) < 0.01)

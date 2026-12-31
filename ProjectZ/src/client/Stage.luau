@@ -13,7 +13,7 @@ local function camera(app, scene, dt)
 	local t = scene.time
 	local cam = workspace.CurrentCamera
 	local fov = if app.vertical then 49 else 39
-	local ar = cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y)
+	local ar = math.max(0.36, cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y))
 	local cf
 	local mode = app.fly
 	if app.intro then
@@ -35,11 +35,18 @@ local function camera(app, scene, dt)
 		)
 	else
 		local angle = math.sin(t * 0.29) * 0.2
-		local radius = (if app.vertical then 23 else 17.6) * scene.zoom
+		local span = math.tan(math.rad(fov / 2))
+		local fraction = math.min(0.63, ((app.panelWidth or 536) + 18) / app.w)
+		local radius = (
+			if app.vertical
+				then math.max(21.5, 13.2 / math.max(0.36, ar))
+				else math.max(17.6, 9.3 / (2 * span * ar * (1 - fraction)))
+		) * scene.zoom
 		local eye = origin * A(0, angle, 0) * C(0, 5.65 + math.sin(t * 0.58) * 0.42, -radius)
 		local center = origin * C(0, if scene.form == 4 then 3.58 else 2.1, 0)
-		local yaw = if app.vertical then 0 else math.atan(0.425 * ar * math.tan(math.rad(fov / 2)))
-		cf = CFrame.lookAt(eye.Position, center.Position) * A(if app.vertical then -0.192 else 0, yaw, 0)
+		local yaw = if app.vertical then 0 else math.atan(fraction * ar * span)
+		local pitch = if app.vertical then -math.atan(640 / app.h * span) else 0
+		cf = CFrame.lookAt(eye.Position, center.Position) * A(pitch, yaw, 0)
 	end
 	local alpha = if app.p.settings.cuts then 1 - math.exp(-dt * 6) else 1
 	scene.camera = if scene.camera then scene.camera:Lerp(cf, alpha) else cf

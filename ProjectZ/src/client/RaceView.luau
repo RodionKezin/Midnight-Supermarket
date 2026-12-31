@@ -74,7 +74,7 @@ local function camera(app, r, c, dt)
 	local fov = 66 + math.min(12, c.v * 0.09) + (if c.boost > 0 then 6 else 0)
 	cam.FieldOfView += (fov - cam.FieldOfView) * damping
 end
-local function applyFrame(r, snapshot)
+local function applyFrame(app, r, snapshot)
 	if snapshot.time <= r.last then
 		return
 	end
@@ -86,6 +86,13 @@ local function applyFrame(r, snapshot)
 		local car = r.cars[i]
 		local ds, dx = car.s - authority.s, car.x - authority.x
 		local shownS, shownX = car.shownS, car.shownX
+		local cue = Wire.changed(car.pulses, authority.pulses)
+		if cue then
+			car.cue, car.cueTime = cue, snapshot.time
+			if i == r.view then
+				app.cue(cue)
+			end
+		end
 		for k, v in authority do
 			car[k] = v
 		end
@@ -220,7 +227,7 @@ function RaceView.install(app)
 		local decoded = Wire.decode(bytes, #r.cars)
 		if decoded then
 			Replay.record(r, decoded, bytes)
-			applyFrame(r, decoded)
+			applyFrame(app, r, decoded)
 		end
 	end)
 	function app.nextCamera(delta)

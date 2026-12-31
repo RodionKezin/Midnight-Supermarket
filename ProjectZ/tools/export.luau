@@ -30,21 +30,62 @@ if mode == "roster" then
 			G.post(root, cf(x, y - 0.61, 0), 11.63, 0.1, b.crest)
 		end
 	end
+elseif mode == "arena" then
+	local arena = use(C.Arena).build(root, 3)
+	local b = use(Z.Config.Bestiary).byId[args[3] or "Ignis"]
+	local form = tonumber(args[4]) or 1
+	local f = arena.base * a(0, -0.51, 0)
+	Morph.create(
+		root,
+		{ beast = b.id, car = use(Z.Config.Rules).Starters[b.id] or b.car, look = {} },
+		f,
+		form,
+		true
+	)
+	local origin = arena.base.Position
+	local cam = T.r.CFrame.lookAt(origin + v(0, 5.65, -17.6), origin + v(0, if form == 4 then 3.58 else 2.1, 0))
+	local fov = math.tan(math.rad(39 / 2)) * 16 / 9
+	cam *= a(0, math.atan(554 / 1280 * fov), 0)
+	job.camera = triples(cam.Position)
+	job.at = triples(cam.Position + cam.LookVector * 25)
+	job.lens = 18 / fov
+	job.scale = nil
+	job.w, job.h = 1280, 720
+elseif mode == "region" then
+	local region = args[3] or "Capital"
+	local center = use(Z.Config.Atlas).regions[region].center
+	local scene = use(T.S.Kingdom).build(root)
+	scene[if region == "Capital" then "Frontier" else "Capital"]:Destroy()
+	local n = tonumber(args[4]) or 1
+	job.camera = triples(center + v(84 * n, 85, 147))
+	job.at = triples(center + v(-12, 17, -20))
+	job.scale = nil
+	job.lens = 21
+	job.h = 810
+	job.light = if region == "Capital" then "Day" else "Crater"
 elseif mode == "track" then
 	local track = use(Z.Shared.Track).get(args[3] or "Crown")
 	use(C.Circuit).build(root, track, v(), 2)
 	local here = tonumber(args[4]) or 0
-	job.camera = triples(use(Z.Shared.Track).position(track, here - 28, 6, 9))
-	job.at = triples(use(Z.Shared.Track).position(track, here + 27, 0, 4))
+	local reverse = args[5] == "front"
+	local dir = if reverse then -1 else 1
+	local path = use(Z.Shared.Track)
+	job.light = track.config.style
+	job.camera =
+		triples(path.position(track, here - 20 * dir, if reverse then -6 else 4.2, if reverse then 4.8 else 6.5))
+	job.at = triples(path.position(track, here + 20 * dir, 0, 3.4))
+	job.lens = 23
 	job.scale = nil
 	job.h = 810
 	for i, b in use(Z.Config.Bestiary).list do
-		local f = use(Z.Shared.Track).frame(track, here + 16 * math.floor((i-1)/3)+2.1*i, ((i-1)%3-1)*10, 0.1)
+		local grid = { { 0, -1.8, 2 }, { 9, 8, 1 }, { 15, -12, 3 }, { 31, 0, 3 }, { 24, 15, 2 }, { 39, -12, 4 } }
+		local row = grid[i]
+		local f = path.frame(track, here + dir * row[1], row[2], 0.22) * a(0, (i % 3 - 1) * 0.12, 0)
 		Morph.create(
 			root,
 			{ beast = b.id, car = use(Z.Config.Rules).Starters[b.id] or b.car, look = {} },
 			f,
-			1,
+			row[3],
 			true
 		)
 	end

@@ -160,6 +160,18 @@ function Audio.install(app)
 		elseif name == "hit" then
 			hit("drum", 0.69, 0.81 * volume, 0.39)
 			hit("rub", 1.5, 0.42 * volume, 0.26)
+		elseif name == "cells" then
+			hit("ping", 2.3, 0.62 * volume, 0.22)
+			hit("ping", 1.15, 0.45 * volume, 0.28)
+		elseif name == "blocks" then
+			hit("pop", 1.37, 0.84 * volume, 0.21)
+			hit("ping", 1.72, 0.51 * volume, 0.29)
+		elseif name == "stunts" then
+			hit("drum", 1.61, 0.82 * volume, 0.24)
+			hit("wind", 1.42, 0.53 * volume, 0.46)
+		elseif name == "blasts" then
+			hit("rub", 0.68, 0.76 * volume, 0.32)
+			hit("drum", 0.86, 0.79 * volume, 0.18)
 		elseif name == "danger" then
 			hit("ping", 0.6, 0.88 * volume, 0.36)
 		elseif name == "finish" then

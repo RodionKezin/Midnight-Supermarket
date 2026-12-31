@@ -31,7 +31,7 @@ end
 local function visit(app)
 	local loc = app.nearby
 	if not loc then
-		app.open("Journal")
+		app.open(if app.state == "Story" then "Journal" else "League")
 		return
 	end
 	local q = if app.state == "Story" then Chapters.current(app.p) else nil
@@ -81,7 +81,12 @@ function Adventure.Home(app, root)
 		nil,
 		true
 	)
-	local direction = K.text(card, 18, 101, 445, 32, loc.name, 18, K.mint, K.bold)
+	local arrow = K.box(card, 15, 102, 29, 29)
+	arrow.Name = "Bearing"
+	K.box(arrow, 5, 8, 13, 4, K.mint, 0, -43)
+	K.box(arrow, 12, 8, 13, 4, K.mint, 0, 43)
+	K.box(arrow, 13, 7, 4, 17, K.mint)
+	local direction = K.text(card, 52, 101, 412, 32, loc.name, 18, K.mint, K.bold)
 	local links = if app.state == "Online"
 		then { { "Лига", "League" }, { "Атлас", "Map" }, { "Снаряжение", "HubMenu" } }
 		else {
@@ -106,7 +111,9 @@ function Adventure.Home(app, root)
 	end, "prime")
 	button.Visible = false
 	local caption = button:FindFirstChildOfClass("TextLabel")
-	app.hubUpdate = function(near, distance)
+	app.hubUpdate = function(near, distance, bearing)
+		arrow.Rotation = bearing or 0
+		arrow.Visible = distance >= 16
 		button.Visible = near ~= nil
 		if near then
 			local station = near.kind == "station"

@@ -9,8 +9,9 @@ local Front = require(script.Parent.Front)
 local Pages = table.clone(Front)
 function Pages.sheet(app, root, title, eyebrow, width)
 	local w = math.min(app.w - 36, width or 534)
-	local y = if app.vertical then app.h - 674 else 30
-	local panel = K.box(root, 18, y, w, 652, K.ink, 0.035)
+	local y = if app.vertical then app.h - 674 else (app.h - 652) / 2
+	app.panelWidth = w
+	local panel = K.box(root, if app.vertical then (app.w - w) / 2 else 18, y, w, 652, K.ink, 0.035)
 	K.box(panel, 0, 0, w, 5, K.gold)
 	K.stripe(panel, 29, 25, 21, K.gold)
 	K.text(panel, 64, 18, w - 84, 32, eyebrow, 17, K.ice, K.code)
@@ -198,6 +199,7 @@ function Pages.install(app)
 		local root = K.box(app.stage, 0, 0, app.w, app.h)
 		app.content = root
 		app.raceHUD = nil
+		app.panelWidth = nil
 		if not app.p then
 			K.box(root, 0, 0, app.w, app.h, K.ink)
 			K.text(root, 0, app.h / 2 - 55, app.w, 110, "Z   /   LEGENDS", 52, K.gold, K.heavy, "center")

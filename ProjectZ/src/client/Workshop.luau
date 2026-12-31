@@ -117,9 +117,14 @@ local function camera(app, s)
 	local wide = math.min(2.4, cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y))
 	local eye = (f * C(0, if space then 9 else 6, math.min(31, (if space or tall then 24 else 16) * s.zoom))).Position
 	local target = f * C(0, if space then 5 else 2, 0)
-	local angle = if tall then 0 else 0.162 * wide
+	local angle = if tall
+		then 0
+		else math.atan(
+			(app.panelWidth or 563) / app.w * wide * math.tan(math.rad(if space then 32 else 20.5))
+		)
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.CFrame = CFrame.lookAt(eye, target.Position) * A(if tall then -0.19 else 0, angle, 0)
+	cam.CFrame = CFrame.lookAt(eye, target.Position)
+		* A(if tall then -math.atan(640 / app.h * 0.47) else 0, angle, 0)
 	cam.Focus = target
 	cam.FieldOfView = if space then 64 elseif tall then 50 else 41
 end
