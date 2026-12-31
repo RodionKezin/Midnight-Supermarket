@@ -1,6 +1,7 @@
 local Z = game:GetService("ReplicatedStorage").Z
 local Rules = require(Z.Config.Rules)
 local Bestiary = require(Z.Config.Bestiary)
+local D = require(Z.Shared.Development)
 local Forms = require(Z.Config.Forms)
 local K = require(script.Parent.Kit)
 local Front = {}
@@ -143,6 +144,7 @@ local function selectScreen(app, root)
 	app.pick = math.clamp(app.pick or 1, 1, n)
 	local b = Bestiary.list[app.pick]
 	local bond = app.p.beasts[b.id]
+	local _, availability = D.contract(app.p, b)
 	local panel, w = app.sheet(
 		root,
 		string.upper(b.id),
@@ -209,8 +211,7 @@ local function selectScreen(app, root)
 				.. bond.form
 				.. " из 4    /    "
 				.. b.passive
-			else b.unlock
-				or "Стартовая тройка. Получи на фестивале в гараже.",
+			else availability,
 		17,
 		K.mint,
 		K.bold,
@@ -230,18 +231,18 @@ local function selectScreen(app, root)
 				564,
 				w - 206,
 				64,
-				if app.p.beast == b.id then "О своём напарнике" else "Выбрать",
+				if app.p.beast == b.id then "Формы и навыки" else "Выбрать",
 				function()
 					if app.p.beast ~= b.id then
 						app.send("Equip", "beast", b.id)
 					else
-						app.events.Notice(b.task)
+						app.open("Skills")
 					end
 				end,
 				"prime"
 			)
 		else
-			K.button(panel, 181, 564, w - 206, 64, "Испытание Z", function()
+			K.button(panel, 181, 564, w - 206, 64, "Об испытании Z", function()
 				app.events.Notice(b.task)
 			end, "line")
 		end
@@ -348,35 +349,6 @@ function Front.Settings(app, root)
 		)
 	end
 	K.button(panel, 26, 570, w - 52, 57, "Назад", app.back, "prime")
-end
-function Front.Profile(app, root)
-	local panel, w = app.sheet(root, app.player.DisplayName, "ЛИЦЕНЗИЯ ПИЛОТА")
-	local p = app.p
-	for i, v in
-		{
-			{ "Опыт пилота", p.xp },
-			{ "Победы", p.stats.wins or 0 },
-			{ "Рейтинг лиги", p.online.rating },
-			{ "Монеты", p.wallet.coins },
-			{ "Жетоны чемпионов", p.wallet.tokens },
-		}
-	do
-		K.text(panel, 27, 140 + (i - 1) * 63, 310, 52, v[1], 22, K.ice)
-		K.text(panel, w - 185, 140 + (i - 1) * 63, 152, 52, v[2], 29, K.gold, K.code, "right")
-	end
-	K.text(
-		panel,
-		27,
-		483,
-		w - 55,
-		47,
-		if app.mock
-			then "Studio • Профиль до закрытия сервера"
-			else "Профиль синхронизируется с сервером",
-		16,
-		K.ice
-	)
-	K.button(panel, 27, 566, w - 54, 61, "Назад", app.back, "prime")
 end
 function Front.Credits(app, root)
 	local panel, w = app.sheet(root, "Линия Зари", "MONSTER KART     /     Z LEGENDS")

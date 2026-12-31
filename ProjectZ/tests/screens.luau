@@ -33,6 +33,50 @@ return function(_, test)
 			click("Назад")
 		end
 	end)
+	test("career tabs, talent input, evolution challenge and payout", function()
+		local data = Data.copy(p)
+		data.achievements.Start = true
+		local b = data.beasts.Cryon
+		b.form, b.trust, b.xp = 3, 6, 460
+		app.events.Sync(data, "Menu", true)
+		click("PROFILE")
+		click("Медали")
+		click("Титул")
+		assert(D.calls[#D.calls][1] == "Title" and D.calls[#D.calls][2] == "Start")
+		for _ = 1, 5 do
+			click("›")
+		end
+		click("Запасы")
+		click("Рекорды")
+		click("Назад")
+		click("MONSTER COLLECTION")
+		click("Формы и навыки")
+		click("Навыки")
+		click("energy")
+		assert(D.calls[#D.calls][1] == "Skill" and D.calls[#D.calls][2] == "energy")
+		click("Формы")
+		click("Испытание Z")
+		assert(D.calls[#D.calls][1] == "Trial")
+		b.trial = true
+		app.events.Sync(data, "Menu", true)
+		click("Пробудить Z  •  2 печати и 2 кристалла")
+		assert(D.calls[#D.calls][1] == "Awaken")
+		app.events.Sync(data, "Results", true)
+		app.events.Results(
+			88,
+			{ { name = "Finisher", index = 1, finish = 53 } },
+			1,
+			"Time",
+			"Crown",
+			nil,
+			nil,
+			{ earned = { xp = 30, coins = 150 }, badges = { "Пилот" }, unlocked = { "Крион" }, pb = 53000 }
+		)
+		click("Награды   +150")
+		click("К результатам")
+		click("Вернуться")
+		assert(D.calls[#D.calls][1] == "Return")
+	end)
 	test("landscape and portrait dashboards", function()
 		app.events.Sync(p, "Race", true)
 		local entry = T.use(T.Z.Shared.Pilots).entry(1, 1)
@@ -161,6 +205,10 @@ return function(_, test)
 			awards = 1,
 		})
 		app.events.Sync(p, "GarageWalk", true)
+		click("Двигатель")
+		click("Улучшить   /   6 дет.   125 мон.")
+		assert(D.calls[#D.calls][1] == "Upgrade")
+		click("К гаражу")
 		click("Мастерская")
 		app.bayStep(0.01)
 		click("Оформление")

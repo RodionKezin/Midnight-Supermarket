@@ -105,20 +105,36 @@ function Pages.Results(app, root)
 			K.gold
 		)
 	end
+	local reward = res.reward
 	local retry = res.index > 0 and app.leagueRace
+	local paid = reward and next(reward.earned)
+	local actions = 1 + (if retry then 1 else 0) + (if paid then 1 else 0)
+	local slot = (w - 36) / actions
+	local x = 22
+	K.button(panel, x, 562, slot - 8, 66, "Вернуться", function()
+		app.send("Return")
+	end, if actions > 1 then "line" else "prime")
+	if paid then
+		x += slot
+		local text = if reward.passed
+			then "Испытание ✓"
+			elseif reward.attempt then "Итог " .. reward.attempt
+			else "Награды   +" .. (reward.earned.coins or 0)
+		K.button(panel, x, 562, slot - 8, 66, text, function()
+			app.open("Payout")
+		end, "light")
+	end
 	if retry then
-		K.button(panel, w / 2 + 5, 562, w / 2 - 29, 66, "Ещё заезд", function()
+		K.button(panel, x + slot, 562, slot - 8, 66, "Ещё заезд", function()
 			app.send("Rematch")
 		end, "prime")
 	end
-	K.button(panel, 22, 562, if retry then w / 2 - 29 else w - 44, 66, "Вернуться", function()
-		app.send("Return")
-	end, if retry then "line" else "prime")
 end
 function Pages.install(app)
 	function app.sheet(...)
 		return Pages.sheet(app, ...)
 	end
+	require(script.Parent.Career).install(app, Pages)
 	require(script.Parent.Adventure).install(app, Pages)
 	require(script.Parent.League).install(app, Pages)
 	require(script.Parent.Workshop).install(app, Pages)
@@ -132,6 +148,18 @@ function Pages.install(app)
 		app.page = page
 		app.modal = true
 		app.pick = 1
+		if page == "Collection" then
+			for i, b in require(Z.Config.Bestiary).list do
+				if b.id == app.p.beast then
+					app.pick = i
+					break
+				end
+			end
+		elseif page == "Skills" then
+			app.skillTab = 1
+		elseif page == "Profile" then
+			app.profileTab = 1
+		end
 		app.form = 1
 		app.draw()
 	end
@@ -157,8 +185,9 @@ function Pages.install(app)
 		end
 		local hub = (app.state == "Story" or app.state == "Online")
 			and app.page ~= "Collection"
+			and app.page ~= "Skills"
 			and app.page ~= "Garage"
-		local garage = app.state == "GarageWalk" and app.page ~= "Collection"
+		local garage = app.state == "GarageWalk" and app.page ~= "Collection" and app.page ~= "Skills"
 		app.hubUpdate = nil
 		app.hubScene(hub)
 		app.bayScene(garage)
@@ -176,10 +205,18 @@ function Pages.install(app)
 			end
 		end
 	end
-	function app.events.Results(id, rows, index, mode, course, summary, standing)
+	function app.events.Results(id, rows, index, mode, course, summary, standing, reward)
 		app.standing = standing
 		app.cue("finish")
-		app.results = { id = id, rows = rows, index = index, mode = mode, course = course, summary = summary }
+		app.results = {
+			id = id,
+			rows = rows,
+			index = index,
+			mode = mode,
+			course = course,
+			summary = summary,
+			reward = reward,
+		}
 		app.draw()
 	end
 	function app.events.Sync(p, state, mock)

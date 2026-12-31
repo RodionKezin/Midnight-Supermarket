@@ -149,6 +149,9 @@ function Workshop.home(app, root)
 		app.open("Workbench")
 	end, "prime")
 	if owner then
+		K.button(root, w - 260, 216, 249, 58, "Двигатель", function()
+			app.open("Motor")
+		end)
 		K.button(root, w - 260, 82, 249, 58, "Напарники", function()
 			app.open("Collection")
 		end)
@@ -164,7 +167,7 @@ function Workshop.home(app, root)
 			end
 		)
 	end
-	K.button(root, w - 260, if owner then 216 else 82, 249, 61, "Выйти из гаража", function()
+	K.button(root, w - 260, if owner then 283 else 82, 249, 61, "Выйти из гаража", function()
 		app.send("ExitGarage")
 	end, "line")
 end

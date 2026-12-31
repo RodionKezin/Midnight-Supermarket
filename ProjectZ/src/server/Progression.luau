@@ -308,7 +308,7 @@ function Progression.install(app)
 		end
 	end
 	function app.handlers.Trial(u)
-		if (u.state ~= "Story" and u.state ~= "Online") or u.room then
+		if (u.state ~= "Story" and u.state ~= "Online" and u.state ~= "Menu") or u.room then
 			return
 		end
 		local b = u.p.beasts[u.p.beast]

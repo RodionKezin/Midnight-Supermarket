@@ -231,7 +231,12 @@ function League.board(app, root)
 end
 function League.driver(app, root)
 	local v = app.driver
-	local panel, w = app.sheet(root, v.name, "ПРОФИЛЬ   /   " .. Modes.division(v.rating), 608)
+	local panel, w = app.sheet(
+		root,
+		v.name,
+		(if v.title and v.title ~= "" then v.title else "ПРОФИЛЬ") .. "   /   " .. Modes.division(v.rating),
+		608
+	)
 	local info = {
 		{ "Пара", v.beast .. "  /  " .. v.car },
 		{ "Опыт", v.xp },
