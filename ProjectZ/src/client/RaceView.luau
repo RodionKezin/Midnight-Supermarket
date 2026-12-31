@@ -32,9 +32,18 @@ local function camera(app, r, c, dt)
 	local heading = CFrame.lookAt(dest.Position, dest.Position:Lerp(preview, 0.66) + focus.LookVector * 17)
 	local eye = heading * C(-c.yaw * 2.2, vertical - 2, rear + c.v * 0.018)
 	local target = heading * C(0, -0.52, -11)
+	local pan = 0
 	if c.finish and settings.cuts then
 		eye = dest * C(8, 1, -12)
 		target = dest * C(0, -1, 0)
+	elseif r.champion and r.now < -3.18 and settings.cuts then
+		local rival = pose(r.track, r.cars[r.champion])
+		local t = math.clamp((-r.now - 3.18) / (r.spec.countdown - 3.18), 0, 1)
+		target = rival * C(0, 2.02, 0)
+		eye = target * A(0, -0.25 - 0.88 * t, 0) * C(0, 2.8 + t, -(if app.vertical then 17 else 11.4))
+		pan = if app.vertical
+			then 0
+			else math.atan(0.24 * math.min(2.45, cam.ViewportSize.X / math.max(cam.ViewportSize.Y, 1)))
 	elseif r.now < -2.65 and settings.cuts then
 		local alpha = math.clamp((-r.now - 2.65) / 2.4, 0, 1)
 		eye = dest * C(math.sin(alpha * 2.9) * 14, 4 + alpha * 6, math.cos(alpha * 2.9) * 18)
@@ -50,7 +59,7 @@ local function camera(app, r, c, dt)
 			)
 		target = target * C(0, reveal * (if z then 2.8 else 0.8), reveal * 7.4)
 	end
-	local goal = CFrame.lookAt(eye.Position, target.Position)
+	local goal = CFrame.lookAt(eye.Position, target.Position) * A(0, pan, 0)
 	if settings.shake and c.impact > 0 then
 		goal *= A(0.009 * math.sin(r.now * 85), 0, 0.021 * math.cos(r.now * 74))
 	end
@@ -172,6 +181,9 @@ function RaceView.install(app)
 			r.capture = { head = 0, filled = 0 }
 		end
 		for i, entry in spec.entries do
+			if entry.champion then
+				r.champion = i
+			end
 			local car = Vehicle.create(entry, i)
 			car.shownS, car.shownX = car.s, car.x
 			r.cars[i] = car

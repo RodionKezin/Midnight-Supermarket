@@ -1,4 +1,5 @@
 local Chart = require(script.Parent.Chart)
+local Rivals = require(game:GetService("ReplicatedStorage").Z.Config.Rivals)
 local Evolution = require(game:GetService("ReplicatedStorage").Z.Shared.Evolution)
 local Forms = require(game:GetService("ReplicatedStorage").Z.Config.Forms)
 local Beasts = require(game:GetService("ReplicatedStorage").Z.Config.Bestiary).byId
@@ -123,7 +124,9 @@ function Dash.draw(app, root)
 	local watching = K.text(spectator, 68, 0, 283, 60, "", 19, K.milk, K.bold, "center")
 	local extra = K.text(rank, 8, 93, 270, 33, "", 18, K.paper, K.heavy)
 	extra.TextStrokeTransparency = 0.25
-	local grid = K.box(root, w / 2 - 286, h / 2 - 184, 572, 361, K.ink, 0.06)
+	local rival = r.champion and r.spec.entries[r.champion]
+	local grid =
+		K.box(root, if tall then w / 2 - 286 else 20, if tall then h - 562 else 236, 572, 361, K.ink, 0.06)
 	K.flag(grid, 24, 20, 11, K.gold)
 	K.text(grid, 101, 10, 450, 52, "СТАРТОВЫЙ СОСТАВ", 24, K.gold, K.heavy)
 	for i, entry in r.spec.entries do
@@ -137,6 +140,13 @@ function Dash.draw(app, root)
 			18,
 			if i == r.index then K.gold else K.milk
 		)
+	end
+	if rival then
+		local bio = Rivals[rival.champion]
+		K.box(grid, 24, 179, 516, 3, K.gold)
+		K.text(grid, 24, 192, 512, 34, bio.title, 20, K.ice, K.bold)
+		K.text(grid, 24, 222, 517, 54, rival.name .. "  ×  " .. Beasts[rival.beast].name, 36, K.gold, K.heavy)
+		K.text(grid, 24, 281, 515, 62, bio.line, 21, K.paper, K.body, "left", true)
 	end
 	if app.confirmLeave then
 		K.box(root, 0, 0, w, h, K.ink, 0.38).Active = true

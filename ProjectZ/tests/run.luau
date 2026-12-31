@@ -17,6 +17,7 @@ for _, name in
 		"screens",
 		"controls",
 		"adventure",
+		"rivals",
 		"online",
 		"garage",
 		"companions",

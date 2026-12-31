@@ -114,16 +114,9 @@ function Race.step(world, dt)
 		if c.entry.bot then
 			if world.tick % 3 == c.index % 3 or prev < 0 then
 				Pilots.control(world.track, c, world, time)
-				if c.primed and c.entry.level > 0.84 and c.threat.untilTime - time < 0.65 then
-					Abilities.cast(world, c)
-				elseif c.form < c.entry.formLimit and c.energy >= Evolution.cost(c, world) + 2 and c.v > 40 then
-					Evolution.evolve(world, c)
-				elseif
-					c.v > 36
-					and c.powerCd <= 0
-					and (c.energy > 52 or c.form == 4 or c.form == c.entry.formLimit)
-				then
-					Abilities.cast(world, c)
+				local action = Pilots.action(world, c)
+				if action then
+					Race.action(world, c, action)
 				end
 			end
 		elseif time - (c.lastControl or 0) > 0.48 then

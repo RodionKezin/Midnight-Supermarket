@@ -108,7 +108,7 @@ return function(T, test)
 			entry.style = 5
 			entry.formLimit = 2
 			for j = 1, spec.bots do
-				table.insert(spec.entries, Pilots.entry(j + 1, spec.level))
+				table.insert(spec.entries, Pilots.entry(j, spec.level, if j == 1 then spec.champion else nil))
 			end
 			local w = Race.create(spec)
 			for _ = 1, 4600 do
