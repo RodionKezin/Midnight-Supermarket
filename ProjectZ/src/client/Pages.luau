@@ -258,8 +258,7 @@ function Pages.install(app)
 			end
 			app.queue, app.timer, app.standing = nil, nil, nil
 			if app.invite then
-				app.invite:Destroy()
-				app.invite = nil
+				app.clearInvitation()
 			end
 			app.page, app.modal, app.results, app.rebind = nil, nil, nil, nil
 			app.confirmLeave, app.exitPanel = nil, nil

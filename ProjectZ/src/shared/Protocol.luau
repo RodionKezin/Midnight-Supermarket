@@ -16,6 +16,7 @@ local Specs: { [string]: { string } } = {
 	Rematch = {},
 	Board = {},
 	Invite = { "int" },
+	Decline = { "int" },
 	Join = { "int" },
 	Ready = {},
 	Talk = { "id", "id" },

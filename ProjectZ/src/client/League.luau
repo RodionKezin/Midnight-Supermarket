@@ -2,6 +2,7 @@ local Z = game:GetService("ReplicatedStorage").Z
 local Modes = require(Z.Config.Modes)
 local Courses = require(Z.Config.Courses)
 local K = require(script.Parent.Kit)
+local Rules = require(Z.Config.Rules)
 local League = {}
 local function browse(node, x, y, w, label, field, options, app)
 	local function shift(d)
@@ -256,6 +257,27 @@ function League.driver(app, root)
 		app.open("Board")
 	end, "line")
 end
+local function sameRows(a, b)
+	a, b = a or {}, b or {}
+	if #a ~= #b then
+		return false
+	end
+	for i, entry in a do
+		local other = b[i]
+		if entry.slot ~= other.slot or entry.name ~= other.name or entry.beast ~= other.beast then
+			return false
+		end
+	end
+	return true
+end
+local function sameBallot(a, b)
+	for _, course in Courses.list do
+		if a[course.id] ~= b[course.id] then
+			return false
+		end
+	end
+	return true
+end
 function League.install(app, pages)
 	pages.League, pages.Queue, pages.Board, pages.Driver =
 		League.select, League.lobby, League.board, League.driver
@@ -263,18 +285,21 @@ function League.install(app, pages)
 		if app.state ~= "Queue" then
 			return
 		end
-		local old = app.queue
+		local old, oldVote, oldHost = app.queue, app.vote, app.host
 		app.queue, app.vote, app.host = info, vote, host
 		if
 			old
 			and old.id == info.id
 			and app.timer
 			and app.timer.Parent
-			and info.seconds ~= old.seconds
-			and info.seconds >= 0
-			and old.seconds >= 0
-			and #old.roster == #info.roster
+			and (info.seconds >= 0) == (old.seconds >= 0)
 			and old.winner == info.winner
+			and oldVote == vote
+			and oldHost == host
+			and old.bots == info.bots
+			and sameBallot(old.votes, info.votes)
+			and sameRows(old.roster, info.roster)
+			and sameRows(old.invitable, info.invitable)
 		then
 			app.timer.Text = standby(info)
 		else
@@ -293,27 +318,53 @@ function League.install(app, pages)
 			app.open("Driver")
 		end
 	end
+	function app.clearInvitation()
+		local box = app.invite
+		if not box then
+			return
+		end
+		app.invite, app.inviteId = nil, nil
+		box:Destroy()
+		if app.focus then
+			app.focus(false)
+		end
+	end
+	function app.answerInvitation(accept)
+		local id = app.inviteId
+		if not id then
+			return
+		end
+		app.clearInvitation()
+		app.send(if accept then "Join" else "Decline", id)
+	end
+	function app.events.InvitationClosed(id)
+		if id == app.inviteId then
+			app.clearInvitation()
+		end
+	end
 	function app.events.Invitation(id, name)
 		if app.state ~= "Online" then
 			return
 		end
-		if app.invite then
-			app.invite:Destroy()
-		end
+		app.clearInvitation()
+		app.inviteId = id
 		local box = K.box(app.stage, (app.w - 650) / 2, app.h - 252, 650, 113, K.ink)
 		box.ZIndex = 9
+		box.Position = UDim2.new(0.5, -325, 1, -252)
 		app.invite = box
 		K.text(box, 19, 0, 610, 44, name .. " приглашает на частный заезд", 20, K.paper)
 		K.button(box, 16, 47, 301, 52, "Позже", function()
-			box:Destroy()
+			app.answerInvitation(false)
 		end, "line")
 		K.button(box, 326, 47, 306, 52, "Принять", function()
-			box:Destroy()
-			app.send("Join", id)
+			app.answerInvitation(true)
 		end, "prime")
-		task.delay(30, function()
-			if box.Parent then
-				box:Destroy()
+		if app.focus then
+			app.focus()
+		end
+		task.delay(Rules.InviteSeconds, function()
+			if app.invite == box then
+				app.clearInvitation()
 			end
 		end)
 	end

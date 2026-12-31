@@ -19,6 +19,9 @@ function Router.new(send)
 	end
 	function app.state(u, state)
 		local prev = u.state
+		if prev == "Online" and state ~= prev and app.withdraw then
+			app.withdraw(u, false)
+		end
 		u.state = state
 		if app.onState then
 			app.onState(u, prev, state)

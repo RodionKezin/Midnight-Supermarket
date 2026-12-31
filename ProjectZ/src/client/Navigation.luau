@@ -20,6 +20,9 @@ end
 function Navigation.install(app)
 	local prior, index, browsing
 	local function key()
+		if app.invite then
+			return "Invitation"
+		end
 		if app.confirmLeave then
 			return "Confirm"
 		end
@@ -51,7 +54,7 @@ function Navigation.install(app)
 			Gui.SelectedObject = nil
 			return
 		end
-		local available = buttons(app.confirmLeave and app.exitPanel or app.content)
+		local available = buttons(app.invite or (app.confirmLeave and app.exitPanel) or app.content)
 		Gui.SelectedObject = available[index] or available[1]
 	end
 	local function update()
@@ -62,6 +65,7 @@ function Navigation.install(app)
 		end
 		app.padActive, app.touchScreen = pad, touch
 		if not pad then
+			Gui.SelectedObject = nil
 			browsing = false
 		end
 		if app.draw then
@@ -79,6 +83,12 @@ function Navigation.install(app)
 		app.draw()
 	end
 	function app.navigate(keyName)
+		if app.invite then
+			if keyName == "ButtonB" or keyName == "Backspace" then
+				app.answerInvitation(false)
+			end
+			return true
+		end
 		if app.race and not app.race.play then
 			if keyName == "ButtonB" or keyName == "Backspace" then
 				app.quitMenu(not app.confirmLeave)

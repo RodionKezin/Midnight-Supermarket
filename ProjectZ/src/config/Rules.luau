@@ -11,6 +11,7 @@ return table.freeze({
 	Step = 1 / 30,
 	Snapshot = 1 / 10,
 	MaxDrivers = 12,
+	InviteSeconds = 30,
 	Starters = { Ignis = "Arrow", Cryon = "Glacier", Voltar = "Flash" } :: { [string]: string },
 	Bindings = {
 		Throttle = "W",

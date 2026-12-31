@@ -16,6 +16,7 @@ for _, name in
 		"music",
 		"screens",
 		"controls",
+		"panels",
 		"adventure",
 		"rivals",
 		"online",

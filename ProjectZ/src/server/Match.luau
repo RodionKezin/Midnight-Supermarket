@@ -32,6 +32,23 @@ end
 function Match.install(app)
 	local lobbies = {}
 	local id, now = 0, 0
+	local function withdraw(u, tell)
+		local l = u.offer
+		if not l then
+			return
+		end
+		l.invited[u] = nil
+		u.offer = nil
+		if tell and app.players[u.player] == u then
+			app.send(u, "InvitationClosed", l.id)
+		end
+	end
+	app.withdraw = withdraw
+	local function revokeAll(lobby)
+		for peer in table.clone(lobby.invited) do
+			withdraw(peer, true)
+		end
+	end
 	local function notify(lobby)
 		if #lobby.users == 0 then
 			return
@@ -49,24 +66,40 @@ function Match.install(app)
 			max = Rules.MaxDrivers,
 			invitable = {},
 		}
-		if lobby.mode.private then
+		if lobby.mode.private and not lobby.close and #lobby.users < Rules.MaxDrivers then
+			for peer, expiry in lobby.invited do
+				if now >= expiry or peer.state ~= "Online" or app.players[peer.player] ~= peer then
+					withdraw(peer, true)
+				end
+			end
 			for _, player in app.players do
-				if player.state == "Online" and not player.room and not lobby.invited[player] then
+				if
+					player.state == "Online"
+					and not player.room
+					and not player.offer
+					and now >= (player.invitedAt or 0)
+				then
 					table.insert(info.invitable, { slot = player.slotId, name = player.player.DisplayName })
 				end
 			end
 		end
+		table.sort(info.invitable, function(a, b)
+			return a.slot < b.slot
+		end)
 		for i, player in lobby.users do
 			app.send(player, "QueueInfo", info, player.vote, i == 1)
 		end
 		lobby.nextUpdate = now + 1
 	end
 	function app.dequeue(u, disconnect)
+		withdraw(u, false)
 		local lobby = u.lobby
 		if not lobby then
 			return
 		end
-		lobby.invited[u] = nil
+		if lobby.users[1] == u then
+			revokeAll(lobby)
+		end
 		local index = table.find(lobby.users, u)
 		if index then
 			table.remove(lobby.users, index)
@@ -88,8 +121,12 @@ function Match.install(app)
 		if u.room or u.lobby or u.state ~= "Online" or #lobby.users >= Rules.MaxDrivers then
 			return
 		end
+		withdraw(u, false)
 		u.lobby, u.vote = lobby, course
 		table.insert(lobby.users, u)
+		if #lobby.users >= Rules.MaxDrivers then
+			revokeAll(lobby)
+		end
 		if not lobby.mode.private and not lobby.close and (#lobby.users >= 2 or not lobby.mode.ranked) then
 			lobby.close = now + 12
 		end
@@ -170,13 +207,21 @@ function Match.install(app)
 	function h.Ready(u)
 		local l = u.lobby
 		if l and l.mode.private and l.users[1] == u and not l.close and #l.users >= 2 then
+			revokeAll(l)
 			l.close = now + 3
 			notify(l)
 		end
 	end
 	function h.Invite(u, slot)
 		local l = u.lobby
-		if not l or not l.mode.private or l.users[1] ~= u or l.close or now < (u.inviteAt or 0) then
+		if
+			not l
+			or not l.mode.private
+			or l.users[1] ~= u
+			or l.close
+			or #l.users >= Rules.MaxDrivers
+			or now < (u.inviteAt or 0)
+		then
 			return
 		end
 		for _, peer in app.players do
@@ -184,10 +229,11 @@ function Match.install(app)
 				peer.slotId == slot
 				and peer.state == "Online"
 				and not peer.room
-				and not l.invited[peer]
+				and not peer.offer
 				and now >= (peer.invitedAt or 0)
 			then
-				l.invited[peer] = true
+				peer.offer = l
+				l.invited[peer] = now + Rules.InviteSeconds
 				u.inviteAt, peer.invitedAt = now + 1, now + 12
 				app.send(peer, "Invitation", l.id, u.player.DisplayName)
 				notify(l)
@@ -195,11 +241,21 @@ function Match.install(app)
 			end
 		end
 	end
+	function h.Decline(u, lobbyId)
+		if u.offer and u.offer.id == lobbyId then
+			withdraw(u, false)
+		end
+	end
 	function h.Join(u, lobbyId)
 		local l = lobbies[lobbyId]
-		if l and l.mode.private and l.invited[u] and not l.close then
-			enter(l, u, l.users[1].vote)
+		if not l or u.offer ~= l or not l.mode.private or not l.invited[u] then
+			return
 		end
+		if u.state ~= "Online" or l.close or now >= l.invited[u] then
+			withdraw(u, true)
+			return
+		end
+		enter(l, u, l.users[1].vote)
 	end
 	function h.Rematch(u)
 		local spec = u.lastSpec
