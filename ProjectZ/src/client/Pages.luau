@@ -2,6 +2,7 @@ local Z = game:GetService("ReplicatedStorage").Z
 local Courses = require(Z.Config.Courses)
 local K = require(script.Parent.Kit)
 local Dash = require(script.Parent.Dash)
+local Replay = require(script.Parent.Replay)
 local Front = require(script.Parent.Front)
 local Pages = table.clone(Front)
 function Pages.sheet(app, root, title, eyebrow, width)
@@ -102,6 +103,9 @@ function Pages.Results(app, root)
 		)
 	end
 	local reward = res.reward
+	if app.replayTape and app.replayTape.spec.id == res.id then
+		K.button(root, app.w - 233, 18, 211, 59, "Повтор", app.playReplay, "light")
+	end
 	local retry = res.index > 0 and app.leagueRace
 	local paid = reward and next(reward.earned)
 	local actions = 1 + (if retry then 1 else 0) + (if paid then 1 else 0)
@@ -160,6 +164,9 @@ function Pages.install(app)
 		app.draw()
 	end
 	function app.back()
+		if app.race and app.race.play then
+			app.closeRace()
+		end
 		app.page, app.modal, app.rebind = nil, nil, nil
 		app.previewLook, app.previewCar = nil, nil
 		if app.stage3 then
@@ -190,6 +197,10 @@ function Pages.install(app)
 		if hub or garage then
 			app.clearStage()
 		end
+		if app.race and app.race.play then
+			Replay.draw(app, root)
+			return
+		end
 		local render = Pages[if app.intro then "Intro" else app.page or app.state]
 		if app.state == "Race" or app.state == "Watch" then
 			Dash.draw(app, root)
@@ -219,6 +230,9 @@ function Pages.install(app)
 		local changed = app.state ~= state
 		app.p, app.state, app.mock = p, state, mock
 		if changed then
+			if state ~= "Results" then
+				app.replayTape = nil
+			end
 			app.queue, app.timer, app.standing = nil, nil, nil
 			if app.invite then
 				app.invite:Destroy()

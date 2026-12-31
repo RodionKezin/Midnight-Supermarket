@@ -131,6 +131,70 @@ return function(_, test)
 		assert(not app.race)
 	end)
 
+	test("bounded finish replay, no steering commands and no second payout", function()
+		local pilot = T.use(T.Z.Shared.Pilots)
+		local spec =
+			{ id = 97, mode = "Cup", course = "Ember", laps = 2, countdown = 1, entries = {
+				pilot.entry(1, 1),
+				pilot.entry(2, 1),
+			} }
+		local w = T.use(T.Z.Shared.Race).create(spec)
+		local wire = T.use(T.Z.Shared.Wire)
+		app.events.Sync(p, "Race", true)
+		app.events.Start(spec, 1)
+		for i = 1, 140 do
+			w.now = 42 + i / 10
+			w.cars[1].s = 3800 + i * 9
+			w.cars[2].s = w.cars[1].s - 7
+			if i == 79 then
+				w.cars[1].form = 2
+			end
+			if i == 100 then
+				w.cars[1].finish = w.now
+			end
+			if i == 101 then
+				w.cars[2].finish = w.now
+			end
+			T.Z.Frame.OnClientEvent:fire(spec.id, wire.encode(w))
+		end
+		app.events.Sync(p, "Results", true)
+		app.events.Results(
+			spec.id,
+			{ { name = "A", index = 1, finish = 52 }, { name = "B", index = 2, finish = 52.1 } },
+			1,
+			"Cup",
+			"Ember"
+		)
+		local n = #D.calls
+		local frames = app.replayTape.frames
+		assert(#frames == 82 and frames[#frames].time < 53 and frames[1].time > 44)
+		click("Повтор")
+		local r = app.race
+		assert(r.play and r.index == 0 and not app.stage3)
+		app.raceStep(0.05)
+		click("Пауза")
+		local t = r.now
+		app.raceStep(0.06)
+		assert(r.now == t and r.play.paused)
+		click("0,65×")
+		click("Пуск")
+		click("Пилот")
+		click("Ракурс")
+		assert(r.view == 2 and r.play.rate == 0.25 and r.angle == 3)
+		app.raceStep(0.04)
+		assert(math.abs(r.now - t - 0.01) < 0.001)
+		T.Z.Frame.OnClientEvent:fire(spec.id, wire.encode(w))
+		assert(r.now < w.now)
+		r.now = frames[#frames].time
+		app.raceStep(0.04)
+		assert(r.now == frames[1].time)
+		click("К итогам")
+		assert(not app.race and app.results.id == 97 and #D.calls == n)
+		click("Повтор")
+		app.shortcut({ KeyCode = { Name = "Backspace" } })
+		assert(not app.race and app.content:FindFirstChild("Вернуться", true))
+	end)
+
 	test("on-foot map, journal, choices and story result", function()
 		app.events.Sync(p, "Story", true)
 		click("Журнал")

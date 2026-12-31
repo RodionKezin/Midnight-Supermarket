@@ -5,6 +5,7 @@ local Wire = require(Z.Shared.Wire)
 local G = require(Z.Shared.Geometry)
 local Circuit = require(script.Parent.Circuit)
 local Morph = require(script.Parent.Morph)
+local Replay = require(script.Parent.Replay)
 local PaceCar = require(script.Parent.PaceCar)
 local Book = require(Z.Config.Bestiary).byId
 local RaceView = {}
@@ -98,7 +99,15 @@ function RaceView.install(app)
 		if not app.race then
 			return
 		end
+		if app.state == "Results" and not app.race.play then
+			app.replayTape = Replay.finish(app.race)
+		end
 		PaceCar.clear(app.race)
+		for _, rig in app.race.rigs do
+			if not rig.model.Parent then
+				rig.model:Destroy()
+			end
+		end
 		app.race.model:Destroy()
 		app.race = nil
 		app.clearInput()
@@ -109,8 +118,11 @@ function RaceView.install(app)
 			PaceCar.attach(r, record)
 		end
 	end
-	function app.events.Start(spec, index)
+	function app.events.Start(spec, index, clip)
 		app.closeRace()
+		if not clip then
+			app.replayTape = nil
+		end
 		app.leagueRace = spec.league
 		app.grid = spec.entries
 		local track = Track.get(spec.course)
@@ -131,6 +143,11 @@ function RaceView.install(app)
 			world = { broken = {}, normal = spec.mode == "Ranked", weather = "Clear" },
 		}
 		app.race = r
+		if clip then
+			Replay.start(r, clip)
+		else
+			r.capture = { head = 0, filled = 0 }
+		end
 		for i, entry in spec.entries do
 			local car = Vehicle.create(entry, i)
 			car.shownS, car.shownX = car.s, car.x
@@ -140,13 +157,23 @@ function RaceView.install(app)
 		r.circuit = Circuit.build(model, track, origin, app.p.settings.quality)
 		app.draw()
 	end
+	function app.playReplay()
+		local clip = app.replayTape
+		if not clip or app.state ~= "Results" or not app.results or clip.spec.id ~= app.results.id then
+			return
+		end
+		app.clearStage()
+		app.page, app.modal = "Replay", true
+		app.events.Start(clip.spec, 0, clip)
+	end
 	Z:WaitForChild("Frame").OnClientEvent:Connect(function(id, bytes)
 		local r = app.race
-		if not r or id ~= r.spec.id then
+		if not r or r.play or id ~= r.spec.id then
 			return
 		end
 		local decoded = Wire.decode(bytes, #r.cars)
 		if decoded then
+			Replay.record(r, decoded, bytes)
 			applyFrame(r, decoded)
 		end
 	end)
@@ -170,7 +197,11 @@ function RaceView.install(app)
 	function app.raceStep(dt)
 		local r = app.race
 		dt = math.min(0.08, dt)
-		r.now += dt
+		if r.play then
+			Replay.step(r, dt)
+		else
+			r.now += dt
+		end
 		if r.cars[r.view].out then
 			app.nextCamera(1)
 		end
@@ -179,7 +210,9 @@ function RaceView.install(app)
 		end
 		local c = r.cars[r.view]
 		for i, car in r.cars do
-			smooth(r, car, i, dt)
+			if not r.play then
+				smooth(r, car, i, dt)
+			end
 			local s, x = car.s, car.x
 			car.s, car.x = car.shownS, car.shownX
 			local cf = pose(r.track, car) * A(0, -car.yaw, 0) * A(car.pitch, 0, car.roll)
@@ -195,9 +228,12 @@ function RaceView.install(app)
 			end
 			if car.out then
 				if rig.model.Parent then
-					rig.model:Destroy()
+					rig.model.Parent = nil
 				end
-			elseif nearby or not rig.last or r.now - rig.last > 0.09 then
+			elseif nearby or not rig.last or math.abs(r.now - rig.last) > 0.09 then
+				if not rig.model.Parent then
+					rig.model.Parent = r.model
+				end
 				Morph.pose(rig, cf, car, r.now, nearby)
 				rig.last = r.now
 			end
