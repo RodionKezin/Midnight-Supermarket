@@ -24,6 +24,7 @@ for _, name in
 		"progression",
 		"ghost",
 		"sessions",
+		"boot",
 	}
 do
 	local start = n

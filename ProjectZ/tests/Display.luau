@@ -37,6 +37,9 @@ local function register(r)
 	registered = true
 	for class, props in
 		{
+			Instance = { "Destroying", "DescendantAdded" },
+			Player = { "CharacterAdded" },
+			Players = { "PlayerAdded", "PlayerRemoving" },
 			GuiObject = {
 				"MouseEnter",
 				"MouseLeave",
@@ -56,6 +59,26 @@ local function register(r)
 			end)
 		end
 	end
+	r.implementMethod("Players", "GetPlayers", function(obj)
+		local found = {}
+		for _, child in obj:GetChildren() do
+			if child:IsA("Player") then
+				table.insert(found, child)
+			end
+		end
+		return found
+	end)
+	r.implementMethod("Player", "Kick", function(_, reason)
+		error(reason)
+	end)
+	r.implementMethod("Workspace", "Raycast", function()
+		return nil
+	end)
+	for _, method in { "Play", "Stop" } do
+		r.implementMethod("Sound", method, function(obj)
+			event(obj, method):fire()
+		end)
+	end
 	r.implementMethod("Instance", "WaitForChild", function(obj, key, timeout)
 		if timeout then
 			return obj:FindFirstChild(key)
@@ -67,6 +90,7 @@ local function register(r)
 		assert(cf.Position.Magnitude < 10000)
 		if obj.PrimaryPart then
 			obj.PrimaryPart.CFrame = cf
+			obj.PrimaryPart.Position = cf.Position
 		end
 	end)
 	r.implementMethod("ParticleEmitter", "Emit", function(_, n)
@@ -80,7 +104,7 @@ local function register(r)
 		end
 	end
 end
-local function create()
+local function create(boot)
 	local T = build()
 	local r = T.r
 	register(r)
@@ -171,10 +195,12 @@ local function create()
 	event(T.Z.Input, "FireServer"):Connect(function(...)
 		table.insert(packets, { ... })
 	end)
-	T.use(T.C.Input).install(app)
-	T.use(T.C.Stage).install(app)
-	T.use(T.C.RaceView).install(app)
-	T.use(T.C.Pages).install(app)
+	if not boot then
+		T.use(T.C.Input).install(app)
+		T.use(T.C.Stage).install(app)
+		T.use(T.C.RaceView).install(app)
+		T.use(T.C.Pages).install(app)
+	end
 	local function click(title)
 		local item = app.content:FindFirstChild(title, true)
 		assert(item and item:IsA("TextButton"), "Missing button " .. title)
