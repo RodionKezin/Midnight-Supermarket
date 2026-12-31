@@ -138,6 +138,57 @@ return function(T, test)
 			assert(u.p.wallet.seals == seals and u.p.story.step == 1)
 		end
 	end)
+	test("every personal trial is reachable with driving inputs and the granted chassis", function()
+		local book = use(Z.Config.Bestiary).list
+		assert(#book == 6)
+		for i, item in book do
+			local p = profile()
+			p.stats.races = 10
+			Progress.update(p)
+			assert(Dev.count(p.beasts) == 6)
+			p.beast = item.id
+			p.beasts[item.id].form = 3
+			p.beasts[item.id].trust = 6
+			local u = { p = p, state = "Story" }
+			local app = Router.new(function() end)
+			local spec
+			Progress.install(app)
+			function app.start(_, options)
+				spec = options
+			end
+			app.handlers.Trial(u)
+			assert(spec and spec.trial == item.id)
+			spec.entries = { Pilots.entry(1, 0.96) }
+			local driver = spec.entries[1]
+			driver.bot = nil
+			driver.beast = item.id
+			driver.car = p.car
+			driver.formLimit = 3
+			driver.style = 5
+			for j = 1, spec.bots do
+				table.insert(spec.entries, Pilots.entry(j + 1, spec.level))
+			end
+			spec.countdown = 0
+			spec.ticket = "goal_" .. i
+			local w = Race.create(spec)
+			local c = w.cars[1]
+			for _ = 1, 5400 do
+				Pilots.control(w.track, c, w, w.now)
+				Race.control(w, c, c.driver.gas, c.driver.steer, c.driver.drift)
+				if c.v > 35 then
+					Race.action(w, c, "Power")
+				end
+				Race.step(w, 1 / 30)
+				if w.done then
+					break
+				end
+			end
+			local report = Progress.reward(p, w, c)
+			assert(report and report.passed, item.id .. "/" .. item.trial .. "=" .. c.stats[item.trial])
+			assert(Progress.mutate(p, "Awaken"))
+			assert(P.read(p).beasts[item.id].form == 4)
+		end
+	end)
 	test("only initial tutorial pays and temporary forms grant no mastery", function()
 		local p = profile()
 		for i = 1, 2 do

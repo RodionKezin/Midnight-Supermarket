@@ -161,7 +161,7 @@ end
 local function suspension(c, dt, slope)
 	if c.h > 0 or c.vy > 0 then
 		c.air += dt
-		c.vy -= 74 * dt
+		c.vy -= (if c.sail then 46 else 74) * dt
 		c.h += c.vy * dt
 		if c.h <= 0 then
 			c.spring = math.clamp(c.vy * 0.19, -9, 0)
@@ -308,7 +308,7 @@ function Vehicle.step(track, c, dt, time, world)
 	if surface == "wind" then
 		sideTarget += math.sin(2 * time) * 8
 	end
-	c.side = approach(c.side, sideTarget, if air then 1.7 else 10 * grip, dt)
+	c.side = approach(c.side, sideTarget, if air then (if c.sail then 4.6 else 1.7) else 10 * grip, dt)
 	c.x += c.side * dt
 	local edge = track.width - 2.4
 	if math.abs(c.x) > edge then

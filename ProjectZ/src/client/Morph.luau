@@ -63,6 +63,62 @@ function giga.Arc(m, f, b, d)
 	G.wedge(m, f * C(1.69 * d, 2.37, 1.64) * A(0.11, 0, -d * 0.32), V(0.62, 2.83, 4), b.shade, M.Metal)
 	G.wedge(m, f * C(1.91 * d, 2.56, 1.64) * A(0.11, 0, -d * 0.32), V(0.49, 2.79, 3.8), b.body)
 end
+function giga.Tide(m, f, b, s)
+	local bridge = f * C(s * 2.87, 1.2, 0) * A(-0.05, -s * 0.145, s * 0.07)
+	G.rod(m, f * V(s * 0.68, 1.21, -1.43), bridge * V(0, 0.37, -1.1), 0.72, steel, M.Metal)
+	G.orb(m, bridge, V(1.71, 1.64, 10.34), b.body, M.Metal)
+	G.orb(m, bridge * C(0, -0.52, 0), V(1.53, 0.87, 9.45), b.shade, M.Metal)
+	G.orb(m, bridge * C(0, 0.19, -2.75), V(1.59, 1.01, 4.88), b.crest, M.Metal)
+	G.orb(m, bridge * C(0, 0.34, -3.53), V(1.11, 0.91, 3.24), b.light, M.Neon)
+	for j = 0, 2 do
+		G.orb(
+			m,
+			bridge * C(0.45 * j * s, 1.24 + j * 0.34, 1.26 + j * 0.67) * A(-0.66, s * 0.17, -s * 0.28),
+			V(0.51, 1.02, 3.97),
+			if j == 1 then b.body else b.crest,
+			M.Glass
+		)
+	end
+	G.wedge(m, f * C(s * 1.86, 1.58, 0.71) * A(0.07, -s * 0.37, s * 0.07), V(2.73, 0.53, 6.32), b.belly, M.Metal)
+	nacelle(m, bridge * C(0, 0, 3.81), b, s, 0.68)
+end
+function giga.Anvil(m, f, b, s)
+	local tread = f * C(s * 2.61, 1.24, 0)
+	G.box(m, tread, V(2.51, 2.1, 7.71), b.shade, M.DiamondPlate)
+	for i = -1, 1 do
+		local t = tread * C(0, 0, i * 2.63)
+		G.round(m, t, V(2.66, 2.52, 2.52), "21243A", M.Rubber)
+		G.round(m, t * C(s * 1.33, 0, 0), V(0.28, 2.02, 2.02), b.crest, M.Metal)
+		G.round(m, t * C(s * 1.54, 0, 0), V(0.24, 1.39, 1.39), b.shade, M.Metal)
+		G.round(m, t * C(s * 1.69, 0, 0), V(0.21, 0.62, 0.62), b.light, M.Neon)
+	end
+	G.wedge(m, tread * C(0, 1.51, 0), V(2.82, 0.96, 7.99), b.body, M.Metal)
+	G.box(m, tread * C(0, 1.13, -0.08), V(2.83, 0.28, 8.02), b.crest, M.Metal)
+	G.wedge(m, tread * C(-s * 0.75, 0, -3.66) * A(0.13, s * 0.23, 0.14 * s), V(2.04, 1.88, 3.65), steel, M.Metal)
+	G.box(m, tread * C(s * 0.59, 0.25, -3.98), V(1.02, 0.68, 0.49), b.light, M.Neon)
+	G.box(m, tread * C(-s * 0.11, 1.27, 1.92) * A(0.28, 0, -s * 0.63), V(1.52, 3.81, 2.94), b.shade, M.Metal)
+end
+function giga.Gale(m, f, b, s)
+	G.wedge(m, f * C(s * 2.77, 1.54, 0.23) * A(0.1, s * 0.46, -s * 0.07), V(4.14, 0.83, 4.93), b.body, M.Metal)
+	G.wedge(m, f * C(s * 2.98, 1.49, -0.07) * A(0.1, s * 0.46, -s * 0.07), V(4.18, 0.53, 5.26), b.crest, M.Metal)
+	local blade = f * C(s * 2.51, 1.62, 0.26)
+	G.ring(m, blade * A(1.57, 0, 0), 1.96, 0.32, 0.52, 12, b.shade, M.Metal)
+	G.ring(m, blade * C(0, 0.2, 0) * A(1.57, 0, 0), 1.75, 0.11, 0.12, 12, b.light, M.Neon)
+	for j = 0, 3 do
+		G.box(m, blade * C(0, 0.34, 0) * A(0.13, j * math.pi / 4, 0.19), V(3.43, 0.1, 0.36), steel, M.Metal)
+	end
+	G.orb(m, blade * C(0, 0.46, 0), V(0.92, 0.83, 0.92), b.crest, M.Metal)
+	for j = 0, 2 do
+		G.wedge(
+			m,
+			f * C(s * (4.93 - j * 0.44), 1.62, 1.43 + j * 0.86) * A(0.45, s * 0.23, -s * 0.49),
+			V(1.11, 1.28, 3.41),
+			if j == 1 then b.crest else b.belly,
+			M.Metal
+		)
+	end
+	nacelle(m, f * C(s * 1.44, 1.44, 2.74), b, s, 0.63)
+end
 local function buildGiga(parent, f, b, paint)
 	local m = G.rig(parent, b.family, f)
 	G.orb(m, f * C(0, 1.31, 0), V(3.12, 2.06, 7.49), paint, M.Metal)
@@ -78,7 +134,34 @@ local function buildGiga(parent, f, b, paint)
 end
 local function megaCrest(m, f, b)
 	for _, dir in { -1, 1 } do
-		if b.shape == "wolf" then
+		if b.shape == "newt" then
+			for j = -1, 1 do
+				G.orb(
+					m,
+					f * C(dir * (2.52 + 0.33 * j), 2.31, -0.68 + j * 0.53) * A(-0.63, 0.12, -dir * 0.46),
+					V(0.38, 1.01, 3.9),
+					if j == 0 then b.light else b.crest,
+					M.Glass
+				)
+			end
+		elseif b.shape == "beetle" then
+			local t = f * C(dir * 2.86, 2.26, -0.78) * A(0.59, dir * 0.22, -dir * 0.34)
+			G.box(m, t, V(1.23, 1.63, 3.44), b.shade, M.Metal)
+			G.wedge(m, t * C(0, 1.02, -0.26), V(0.81, 1.21, 3.57), b.crest, M.Metal)
+			G.box(m, t * C(0, 0.13, -1.7), V(1, 0.51, 0.4), b.light, M.Neon)
+		elseif b.shape == "falcon" then
+			for j = 1, 3 do
+				G.wedge(
+					m,
+					f
+						* C(dir * (2.12 + j * 0.54), 2.04 + j * 0.16, -0.5 + j * 0.4)
+						* A(0.24, -dir * 0.31, -dir * 0.23),
+					V(0.96, 0.67, 3.62),
+					if j == 1 then b.crest else b.belly,
+					M.Metal
+				)
+			end
+		elseif b.shape == "wolf" then
 			for j = 1, 3 do
 				G.wedge(
 					m,

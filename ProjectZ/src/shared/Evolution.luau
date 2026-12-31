@@ -1,6 +1,7 @@
 local Z = script.Parent.Parent
 local Vehicle = require(script.Parent.Vehicle)
 local Beasts = require(Z.Config.Bestiary).byId
+local Cars = require(Z.Config.Cars)
 local Forms = require(Z.Config.Forms)
 local Evolution = {}
 local function talents(c, w)
@@ -44,10 +45,30 @@ function Evolution.evolve(w, c)
 	c.powerCd = math.min(c.powerCd, 1.05)
 	return true
 end
-local function motion(c, b, now)
+local function motion(c, b, now, dt, weather)
 	local pace, grip, steer = 0, 0, 0
 	if b.motion == "soar" and c.boost > 0.6 and c.h <= 0 and c.v > 46 and c.flight <= 0 then
 		c.vy, c.h, c.air, c.flight = 22, 0.21, 0, 2.8
+	elseif b.motion == "surf" then
+		if c.drifting then
+			pace = 0.08
+			steer = 0.17
+		end
+		if c.surface == "wet" or weather == "Rain" then
+			grip = 0.32
+		end
+	elseif b.motion == "roll" then
+		local load = math.min(1, c.v / 83)
+		grip = 0.26 * load
+		c.slow = math.max(0, c.slow - 0.71 * load * dt)
+		steer = -0.06 * load
+		pace = 0.054 * load
+	elseif b.motion == "sail" then
+		if c.h > 0 then
+			steer = 0.24
+		elseif c.surface == "wind" then
+			pace = 0.08
+		end
 	elseif b.motion == "skate" then
 		grip = 0.34
 		steer = if c.drifting then 0.22 else 0.06
@@ -68,6 +89,7 @@ function Evolution.step(w, c, dt)
 	local motor = if w.normal then 0 else (c.entry.motor or 0)
 	if not c.flight then
 		c.flight = 0
+		c.weight = Cars[c.entry.car].weight
 		c.capacity = if w.normal then 100 else b.battery + 5 * (skills.energy or 0)
 		c.recharge = (if w.normal then 1 else b.regen) * (1 + 0.055 * (skills.energy or 0))
 		c.defence = if w.normal then 1 else b.armor
@@ -87,8 +109,9 @@ function Evolution.step(w, c, dt)
 		end
 	end
 	local pace, grip, steer = 0, 0, 0
+	c.sail = c.form == 4 and b.motion == "sail"
 	if c.form == 4 then
-		pace, grip, steer = motion(c, b, w.now)
+		pace, grip, steer = motion(c, b, w.now, dt, w.weather)
 	end
 	local bonus = 0
 	if b.motion == "soar" and c.boost > 0 then
@@ -97,6 +120,12 @@ function Evolution.step(w, c, dt)
 		bonus = 3.8
 	elseif b.motion == "pulse" and (c.draft or c.combo >= 2) then
 		bonus = 4
+	elseif b.motion == "surf" and (c.drifting or c.surface == "wet" or w.weather == "Rain") then
+		bonus = 3
+	elseif b.motion == "roll" and c.v > 87 then
+		bonus = 2.48
+	elseif b.motion == "sail" and (c.h > 0 or c.draft) then
+		bonus = 5.22
 	end
 	if c.v > 15 and bonus > 0 then
 		Vehicle.charge(c, bonus * dt)
@@ -111,7 +140,7 @@ function Evolution.step(w, c, dt)
 		ease
 	)
 	approach(c, "grip", f.grip * (if w.normal then 1 else b.grip) + grip + (c.gripBuff or 0), ease)
-	approach(c, "mass", f.mass, ease)
+	approach(c, "mass", f.mass * (if w.normal then 1 else 1 + (c.weight - 1) * 0.38), ease)
 	approach(c, "steering", f.turn * (if w.normal then 1 else b.turn) + steer + 0.03 * (skills.tech or 0), ease)
 	c.recharge = f.regen * (if w.normal then 1 else b.regen) * (1 + 0.055 * (skills.energy or 0))
 end

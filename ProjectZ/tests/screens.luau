@@ -62,16 +62,12 @@ return function(_, test)
 		click("Пробудить Z  •  2 печати и 2 кристалла")
 		assert(D.calls[#D.calls][1] == "Awaken")
 		app.events.Sync(data, "Results", true)
-		app.events.Results(
-			88,
-			{ { name = "Finisher", index = 1, finish = 53 } },
-			1,
-			"Time",
-			"Crown",
-			nil,
-			nil,
-			{ earned = { xp = 30, coins = 150 }, badges = { "Пилот" }, unlocked = { "Крион" }, pb = 53000 }
-		)
+		app.events.Results(88, { { name = "Finisher", index = 1, finish = 53 } }, 1, "Time", "Crown", nil, nil, {
+			earned = { xp = 30, coins = 150 },
+			badges = { "Пилот" },
+			unlocked = { "Крион" },
+			pb = 53000,
+		})
 		click("Награды   +150")
 		click("К результатам")
 		click("Вернуться")

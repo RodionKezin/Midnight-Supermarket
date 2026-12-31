@@ -6,6 +6,7 @@ return function(T, test)
 	local function race(id)
 		local a, b = Pilots.entry(1, 1), Pilots.entry(2, 1)
 		a.beast = id
+		a.car = use(Z.Config.Rules).Starters[id] or use(Z.Config.Bestiary).byId[id].car
 		a.bot, b.bot = nil, nil
 		local w =
 			Race.create({ id = 8, mode = "Cup", course = "Crown", entries = { a, b }, countdown = 0, laps = 1 })
@@ -52,6 +53,25 @@ return function(T, test)
 			scene:Destroy()
 		end)
 	end
+	test("current, shock damping, aerial steering and ally tow", function()
+		local water, mate, wing = race("Nymia")
+		mate.entry.team, wing.entry.team = 1, 1
+		mate.form, mate.formTime = 3, 15
+		wing.nitro = 0
+		assert(Race.action(water, mate, "Power") and wing.boost > 0 and wing.nitro > 0)
+		mate.form, mate.surface, mate.drifting = 4, "wet", true
+		Evolution.step(water, mate, 0.3)
+		assert(mate.grip > 1.2 and mate.steering > 1.17)
+		local road, rock = race("Obrix")
+		rock.slow, rock.form, rock.formTime = 1, 4, 5
+		Evolution.step(road, rock, 0.3)
+		assert(rock.slow < 0.9)
+		local sky, bird = race("Siro")
+		bird.form, bird.formTime = 4, 7
+		assert(Race.action(sky, bird, "Power"))
+		Evolution.step(sky, bird, 0.1)
+		assert(bird.vy > 0 and bird.sail and bird.second)
+	end)
 	test("locked, trust, energy, fall and countdown", function()
 		local w, c = race("Voltar")
 		c.entry.formLimit = 1

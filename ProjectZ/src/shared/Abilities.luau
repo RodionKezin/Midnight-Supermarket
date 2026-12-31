@@ -88,6 +88,20 @@ function Abilities.cast(w, c)
 	if power.boost then
 		Vehicle.boost(c, power.boost)
 	end
+	if power.tow then
+		for _, r in w.cars do
+			if r ~= c and friends(c, r) and not r.out and not r.finish then
+				Vehicle.boost(r, power.tow)
+				r.nitro = math.min(100, r.nitro + power.nitro)
+			end
+		end
+	end
+	if power.refund then
+		Vehicle.charge(c, power.refund)
+	end
+	if power.jump and c.h <= 0 and c.v > 20 then
+		c.h, c.vy, c.air = 0.15, power.jump, 0
+	end
 	if power.shield then
 		c.shield = math.max(c.shield, power.shield)
 	end

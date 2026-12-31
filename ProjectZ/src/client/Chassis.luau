@@ -65,7 +65,52 @@ local function jet(m, f, col, trim)
 		G.orb(m, f * C(d * 1.41, 1.29, -3.44), V(0.38, 0.24, 1.45), "A2EDFF", M.Neon)
 	end
 end
-local shapes = { spear = spear, rally = rally, jet = jet }
+local function surf(m, f, col, trim)
+	G.orb(m, f * C(0, 1.04, -2.12), V(5.08, 1.25, 5.27), col, M.Metal)
+	G.orb(m, f * C(0, 1.27, -2.17), V(2.88, 1.03, 4.56), porcelain)
+	G.box(m, f * C(0, 0.82, -4.27), V(3.34, 0.36, 0.58), trim, M.Metal)
+	for _, s in { -1, 1 } do
+		local ponto = f * C(s * 2.04, 1.28, -2.81) * A(0.1, -0.12 * s, 0)
+		G.orb(m, ponto, V(1.48, 1.12, 4.69), col, M.Metal)
+		G.orb(m, ponto * C(0, 0.14, -1.1), V(1.25, 0.86, 2.43), trim)
+		G.orb(m, ponto * C(0, 0.19, -1.49), V(0.95, 0.55, 1.9), "CCFFEE", M.Neon)
+		G.wedge(m, f * C(s * 1.91, 2.08, 2.37) * A(-0.04, s * 0.14, -s * 0.45), V(0.68, 2.4, 2.49), trim, M.Metal)
+		G.box(m, f * C(s * 2.09, 1.26, 0), V(0.55, 0.45, 3.89), "FC7B89")
+	end
+end
+local function crawler(m, f, col, trim)
+	G.box(m, f * C(0, 1.16, -2.46), V(4.45, 1.46, 3.63), col, M.Metal)
+	G.box(m, f * C(0, 1.11, -4.28), V(4.24, 1.27, 0.47), base, M.DiamondPlate)
+	G.box(m, f * C(0, 1.92, -2.7), V(2.55, 0.65, 1.84), trim, M.Metal)
+	for j = -1, 1 do
+		G.box(m, f * C(0, 1.1 + 0.25 * j, -4.58), V(2.1, 0.11, 0.25), rim, M.Metal)
+	end
+	for _, s in { -1, 1 } do
+		G.box(m, f * C(s * 1.78, 1.04, -4.66) * A(0, 0.25 * s, 0), V(0.79, 1.25, 0.51), trim, M.Metal)
+		G.box(m, f * C(s * 1.59, 1.4, -4.96), V(0.69, 0.39, 0.19), "FFB256", M.Neon)
+		for _, j in { -1, 1 } do
+			G.box(m, f * C(2.46 * s, 2.17, j * 2.32), V(1.48, 0.45, 2.46), col, M.Metal)
+		end
+		G.post(m, f * C(s * 1.6, 2.18, 1.97), 0.61, 2.39, base, M.Metal)
+		G.post(m, f * C(s * 1.6, 3.36, 1.97), 0.76, 0.22, rim, M.Metal)
+	end
+end
+local function aero(m, f, col, trim)
+	G.wedge(m, f * C(0, 1.18, -2.51), V(2.04, 1.65, 5.87), col, M.Metal)
+	G.wedge(m, f * C(0, 1.43, -2.28), V(0.73, 1.32, 4.93), porcelain)
+	for _, s in { -1, 1 } do
+		for j = 0, 2 do
+			local wing = f
+				* C((1.55 + j * 0.73) * s, 0.97 + j * 0.11, -3.92 + j * 0.36)
+				* A(0.09, -s * 0.42, -s * 0.075)
+			G.wedge(m, wing, V(1.06, 0.59, 2.03), if j == 1 then col else trim, M.Metal)
+			G.box(m, wing * C(0, -0.19, -0.97), V(0.81, 0.16, 0.27), "FFDA65", M.Neon)
+		end
+		G.wedge(m, f * C(s * 2.14, 1.65, 0.42) * A(0.21, 0.36 * s, -s * 0.48), V(0.95, 1.57, 3.99), col, M.Metal)
+		G.wedge(m, f * C(s * 2.16, 2.74, 2.74) * A(0.38, 0.03, -s * 0.33), V(0.39, 2.63, 2.74), porcelain)
+	end
+end
+local shapes = { spear = spear, rally = rally, jet = jet, surf = surf, crawler = crawler, aero = aero }
 
 function Chassis.create(parent, entry, frame, options)
 	local spec = Cars[entry.car]

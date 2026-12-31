@@ -11,8 +11,9 @@ local roster: { { any } } = {
 	{ "Тори", "Strategy", 0.75, 14, 84, 0.57, 50 },
 	{ "Арис", "Balance", 0.5, 14, 80, 0.5, 36 },
 }
-local beasts = { "Ignis", "Cryon", "Voltar" }
-local cars = { "Arrow", "Glacier", "Flash" }
+local Z = script.Parent.Parent
+local beasts = require(Z.Config.Bestiary).list
+local starters = require(Z.Config.Rules).Starters
 function Pilots.entry(index, level, champion)
 	local style = (index - 1) % #roster + 1
 	local pair = (index - 1) % #beasts + 1
@@ -23,8 +24,8 @@ function Pilots.entry(index, level, champion)
 		bot = spec[2],
 		level = level or 0.85,
 		style = style,
-		beast = beasts[pair],
-		car = cars[pair],
+		beast = beasts[pair].id,
+		car = starters[beasts[pair].id] or beasts[pair].car,
 		formLimit = if level and level >= 0.86 then 4 else 2,
 		talents = {},
 		look = {},
