@@ -101,6 +101,36 @@ return function(_, test)
 		assert(not app.race)
 	end)
 
+	test("personal ghost stays cosmetic and disappears at overlapping positions", function()
+		local ghost = T.use(T.Z.Shared.Ghost)
+		local v = T.use(T.Z.Shared.Vehicle)
+		local e = T.use(T.Z.Shared.Pilots).entry(2, 0.8)
+		local c, tape = v.create(e, 1), { frames = {} }
+		for i = 0, 30 do
+			c.s = i * 14
+			c.x = 8
+			if i == 30 then
+				c.finish = 6
+			end
+			ghost.capture(tape, c, i * 0.2)
+		end
+		app.events.Sync(p, "Race", true)
+		app.events.Start(
+			{ id = 31, mode = "Time", course = "Crown", entries = { e }, laps = 1, countdown = 2 },
+			1
+		)
+		app.events.Ghost(31, ghost.pack(tape, c))
+		local r = app.race
+		r.now = 2
+		app.raceStep(0.012)
+		assert(r.pace.actor.model.Parent and #r.cars == 1 and #r.rigs == 1)
+		r.cars[1].s, r.cars[1].x = 141, 8
+		app.raceStep(0.012)
+		assert(not r.pace.actor.model.Parent)
+		app.events.Sync(p, "Results", true)
+		assert(not app.race)
+	end)
+
 	test("on-foot map, journal, choices and story result", function()
 		app.events.Sync(p, "Story", true)
 		click("Журнал")

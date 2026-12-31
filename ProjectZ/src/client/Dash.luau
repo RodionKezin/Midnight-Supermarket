@@ -59,6 +59,21 @@ function Dash.draw(app, root)
 	local lap = K.text(rank, 117, 10, 144, 30, "", 19, K.ice)
 	local clock = K.text(rank, 117, 39, 147, 41, "", 23, K.milk, K.code)
 	K.box(rank, 103, 14, 3, 60, K.gold, 0, 12)
+	if r.spec.mode == "Time" then
+		local pb = app.p.records[r.spec.course]
+		local panel = K.box(root, 8, 104, 278, 36, K.ink, 0.13)
+		K.text(
+			panel,
+			12,
+			1,
+			254,
+			34,
+			if pb then "РЕКОРД  " .. K.time(pb / 1000) else "ПЕРВЫЙ ЗАЕЗД",
+			18,
+			K.mint,
+			K.code
+		)
+	end
 	local updateMap = map(root, r, w - 197, 90, 170)
 	K.button(root, w - 180, 6, 170, 56, "Выйти", function()
 		app.send("Leave")

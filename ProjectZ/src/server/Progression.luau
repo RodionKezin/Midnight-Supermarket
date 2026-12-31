@@ -1,4 +1,5 @@
 local Z = game:GetService("ReplicatedStorage").Z
+local Ghost = require(Z.Shared.Ghost)
 local D = require(Z.Shared.Development)
 local Book = require(Z.Config.Bestiary)
 local Milestones = require(Z.Config.Milestones)
@@ -167,6 +168,8 @@ local function finish(p, w, c, report)
 			local time = math.round(c.finish * 1000)
 			if not p.records[course] or time < p.records[course] then
 				p.records[course] = time
+				local record = Ghost.pack(w.record, c)
+				p.ghosts[course] = if Ghost.valid(course, record, time) then record else nil
 				report.pb = time
 			end
 		end

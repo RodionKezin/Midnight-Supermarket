@@ -21,6 +21,7 @@ for _, name in
 		"companions",
 		"trails",
 		"progression",
+		"ghost",
 	}
 do
 	local start = n

@@ -5,12 +5,13 @@ local Wire = require(Z.Shared.Wire)
 local G = require(Z.Shared.Geometry)
 local Circuit = require(script.Parent.Circuit)
 local Morph = require(script.Parent.Morph)
+local PaceCar = require(script.Parent.PaceCar)
+local Book = require(Z.Config.Bestiary).byId
 local RaceView = {}
 local C, A, V = CFrame.new, CFrame.Angles, Vector3.new
 local origin = V(0, 3200, 0)
 local function pose(track, c)
 	local offset = c.x
-
 	local falling = if c.fall > 0 then (1.15 - c.fall) ^ 2 * 35 else 0
 	return C(origin) * Track.frame(track, c.s, offset, c.h + c.bounce - falling + 0.13, c.branch)
 end
@@ -69,6 +70,7 @@ local function applyFrame(r, snapshot)
 		for k, v in authority do
 			car[k] = v
 		end
+		car.sail = car.form == 4 and Book[car.entry.beast].motion == "sail"
 		car.shownS = if math.abs(ds) < 30 then shownS else car.s
 		car.shownX = if math.abs(dx) < 12 then shownX else car.x
 	end
@@ -83,7 +85,7 @@ local function smooth(r, c, i, dt)
 			c.s += c.v * dt * math.cos(c.yaw)
 			c.x += c.side * dt
 			if c.h > 0 then
-				c.vy -= 74 * dt
+				c.vy -= (if c.sail then 46 else 74) * dt
 				c.h = math.max(0, c.h + c.vy * dt)
 			end
 		end
@@ -96,9 +98,16 @@ function RaceView.install(app)
 		if not app.race then
 			return
 		end
+		PaceCar.clear(app.race)
 		app.race.model:Destroy()
 		app.race = nil
 		app.clearInput()
+	end
+	function app.events.Ghost(id, record)
+		local r = app.race
+		if r and r.spec.id == id and type(record) == "table" then
+			PaceCar.attach(r, record)
+		end
 	end
 	function app.events.Start(spec, index)
 		app.closeRace()
@@ -197,6 +206,7 @@ function RaceView.install(app)
 			end
 			car.s, car.x = s, x
 		end
+		PaceCar.draw(r)
 		Circuit.update(r.circuit, r.now, r.brokenMask, c.lap)
 		if app.raceHUD then
 			app.raceHUD(r, c)

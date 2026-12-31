@@ -49,6 +49,7 @@ export type Profile = {
 	wallet: Wallet,
 	stats: { [string]: number },
 	records: { [string]: number },
+	ghosts: { [string]: { version: number, ms: number, blob: string, car: string, beast: string } },
 	owned: { [string]: boolean },
 	look: { [string]: string },
 	achievements: { [string]: boolean },

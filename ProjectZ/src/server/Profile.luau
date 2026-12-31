@@ -4,6 +4,7 @@ local Rules = require(Z.Config.Rules)
 local Types = require(Z.Shared.Types)
 type Profile = Types.Profile
 local Data = {}
+local Ghost = require(Z.Shared.Ghost)
 local Dev = require(Z.Shared.Development)
 local Bestiary = require(Z.Config.Bestiary)
 local Cars = require(Z.Config.Cars)
@@ -36,6 +37,7 @@ function Data.fresh(): Profile
 		achievements = {},
 		stats = {},
 		records = {},
+		ghosts = {},
 		reputation = {},
 		owned = {},
 		look = {},
@@ -122,6 +124,9 @@ function Data.validate(p: any)
 	for _, t in { p.owned, p.achievements, p.story.flags } do
 		map(t, false)
 	end
+	for id, record in p.ghosts do
+		assert(Ghost.valid(id, record, p.records[id]), "Invalid ghost")
+	end
 	map(p.look, "")
 	map(p.beasts, Data.bond())
 	for key, id in p.look do
@@ -175,6 +180,8 @@ function Data.read(raw: any): Profile
 		assert(type(p.starter) == "string" and (p.starter == "" or Data.starter(migrated, p.starter)))
 		migrated.wallet.coins, migrated.xp = p.coins, p.xp
 		p = migrated
+	elseif p.version == 2 then
+		p.version, p.ghosts = 3, {}
 	end
 	Data.validate(p)
 	if p.online.season < Rules.Season then
@@ -187,6 +194,7 @@ end
 function Data.view(p: Profile): any
 	local view: any = table.clone(p)
 	view.receipts = nil
+	view.ghosts = nil
 	return view
 end
 return Data

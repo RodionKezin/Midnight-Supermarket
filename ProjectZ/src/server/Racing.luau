@@ -2,6 +2,7 @@ local Rating = require(script.Parent.Rating)
 local Z = game:GetService("ReplicatedStorage").Z
 local Rules = require(Z.Config.Rules)
 local Courses = require(Z.Config.Courses)
+local Ghost = require(Z.Shared.Ghost)
 local Race = require(Z.Shared.Race)
 local Pilots = require(Z.Shared.Pilots)
 local Wire = require(Z.Shared.Wire)
@@ -35,6 +36,13 @@ function Racing.install(app, frame)
 		room.users[u] = index
 		app.state(u, if index == 0 then "Watch" else "Race")
 		app.send(u, "Start", room.world.spec, index)
+		if room.world.mode == "Time" and index == 1 then
+			local id = room.world.spec.course
+			local record = u.p.ghosts[id]
+			if record then
+				app.send(u, "Ghost", room.world.id, record)
+			end
+		end
 	end
 	function app.start(users, options)
 		local spec = table.clone(options)
@@ -66,6 +74,9 @@ function Racing.install(app, frame)
 		spec.id = serial
 		spec.countdown = spec.countdown or 5
 		local room = { world = Race.create(spec), users = {}, delta = 0, net = 0 }
+		if spec.mode == "Time" then
+			room.world.record = { frames = {} }
+		end
 		rooms[serial] = room
 		for i, u in users do
 			join(u, room, i)
@@ -189,6 +200,9 @@ function Racing.install(app, frame)
 			while room.delta >= Rules.Step and not w.done do
 				room.delta -= Rules.Step
 				Race.step(w, Rules.Step)
+				if w.record then
+					Ghost.capture(w.record, w.cars[1], w.now)
+				end
 				room.net += Rules.Step
 				if room.net >= Rules.Snapshot - 0.00001 or w.done then
 					room.net = 0
