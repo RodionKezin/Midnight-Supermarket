@@ -1,4 +1,5 @@
 -- Local poses only. Durations and the public clip names double as an animation interface.
+local Stride = require(script.Parent.Stride)
 local Rig = require(script.Parent.Rig)
 local G = require(game:GetService("ReplicatedStorage").Z.Shared.Geometry)
 local Motion = {}
@@ -145,6 +146,19 @@ local function sample(rig, time: number, state, speed, car, reverse)
 			)
 		elseif k == "hand" then
 			return A(0.071 * sin(time * 1.971) - 0.293 * charge, 0, -d * 0.048)
+		elseif k == "frontLeg" or k == "rearLeg" then
+			return Stride.leg(rig, j, phase, dash, rest, hop, land, charge, fold, steering)
+		elseif k == "pad" then
+			return Stride.pad(rig, j)
+		elseif k == "elbow" or k == "ankle" then
+			return j.turn
+		elseif k == "guard" or k == "mantle" then
+			local strength = if k == "mantle" then 1 else 0.37
+			return A(
+				strength * (0.044 * beat - 0.062 * dash + 0.219 * charge),
+				d * (0.437 * fold - 0.277 * charge) * strength,
+				d * (0.037 * beat + 0.287 * flare - 0.148 * rest)
+			)
 		elseif k == "thigh" then
 			return A(
 				0.541 * dash * stride + 0.493 * rest + 0.33 * leap + 0.084 * land + 0.321 * flare,

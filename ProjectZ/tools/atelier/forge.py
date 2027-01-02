@@ -8,6 +8,7 @@ from mathutils.bvhtree import BVHTree
 
 from atlas import surfaces
 
+FOLDS = []
 NAMES = ("Companion", "Monkart", "Megakart", "Gigakart", "ZEvolution")
 
 
@@ -67,7 +68,7 @@ def data_for(joint, atlas):
         overlaps = [(i,j) for i,j in tree.overlap(tree)
                     if i < j and set(patch[i]).isdisjoint(patch[j])]
         if overlaps:
-            raise ValueError(("FOLD", joint["name"], index+1, s["pigment"], s["style"], len(overlaps), overlaps[0]))
+            FOLDS.append((joint["name"], index+1, s["pigment"], s["style"], len(overlaps), overlaps[0]))
     return points, faces, uvs, smooth
 
 
@@ -114,6 +115,10 @@ def assemble(page, atlas, material):
         validate(obj)
         objects.append(obj)
     bpy.context.view_layer.update()
+    if FOLDS:
+        for fold in FOLDS:
+            print("FOLD", *fold)
+        raise ValueError(f"{len(FOLDS)} self-intersecting surfaces in {NAMES[page['form']]}")
     return objects
 
 

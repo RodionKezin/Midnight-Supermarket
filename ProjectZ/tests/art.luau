@@ -4,6 +4,76 @@ return function(T, test)
 	local Library, Weave, Surface = T.use(Art.Library), T.use(Art.Weave), T.use(Art.Surfaces)
 	local V, C = T.r.Vector3.new, T.r.CFrame.new
 	local R = T.use(Art.Rig)
+	test("digitigrade legs solve both knee directions and respect segment lengths", function()
+		local stride = T.use(Art.Stride)
+		for _, sign in { -1, 1 } do
+			local first, last = V(0, -0.9, -sign * 0.456), V(0, -1.401, sign * 0.651)
+			for k = -8, 8 do
+				local target = V(0, -1.93, 0.101 * k)
+				local a, b = stride.solve(first, last, target, sign)
+				local result = T.r.CFrame.Angles(a, 0, 0) * first + T.r.CFrame.Angles(a + b, 0, 0) * last
+				assert((result - target).Magnitude < 0.0002)
+			end
+			local a, b = stride.solve(first, last, V(0, -9, 0), sign)
+			assert(a == a and b == b)
+		end
+	end)
+	test("Cryon keeps a level contact patch at rest and has distinct skating strokes", function()
+		local d = require("./Display")()
+		local rig = d.T.use(d.T.C.Art.Rig).create(nil, { beast = "Cryon" }, C(), 4, false)
+		local motion = d.T.use(d.T.C.Art.Motion)
+		local first, delta
+		for iteration = 1, 56 do
+			local state = if iteration < 27 then "Idle" else "Run"
+			motion.play(rig, C(), iteration * 0.053, state, 32, true)
+			for _, name in { "PadsFL", "PadsFR", "PadsBL", "PadsBR" } do
+				local node = rig.byName[name]
+				assert(node.frame.UpVector.Y > 0.93)
+				if iteration < 27 then
+					assert(math.abs(node.frame.Position.Y - node.source.center.Y) < 0.015, name)
+				end
+			end
+			local x = rig.byName.PadsFL.frame.Position
+			first = first or x
+			delta = math.max(delta or 0, math.abs(first.Z - x.Z))
+		end
+		assert(delta > 0.198)
+	end)
+	test(
+		"complete named imports retain SurfaceAppearance and reject missing sockets or mismatched paint",
+		function()
+			local sheet = Library.create({ beast = "Cryon" }, 4)
+			local function folder(parent, name)
+				local f = T.r.Instance.new("Folder")
+				f.Name = name
+				f.Parent = parent
+				return f
+			end
+			local vault = folder(T.Z.Parent, "ZArt")
+			local template = folder(folder(vault, "Cryon"), "ZEvolution")
+			assert(not Surface.template(sheet))
+			for _, joint in sheet.joints do
+				if #joint.surfaces > 0 then
+					local piece = T.r.Instance.new("MeshPart")
+					piece.Name = joint.name
+					piece.Parent = template
+					T.r.Instance.new("SurfaceAppearance").Parent = piece
+					T.r.Instance.new("Folder").Parent = piece
+				end
+			end
+			assert(Surface.template(sheet))
+			local clone = R.create(nil, { beast = "Cryon" }, C(), 4, true)
+			assert(clone.imported)
+			local mask = clone.byName.Mask.shell.Mask
+			assert(mask.Size.Magnitude > 1 and not mask.CanCollide and not mask.CanTouch and not mask.CanQuery)
+			assert(mask:FindFirstChildOfClass("SurfaceAppearance") and #mask:GetChildren() == 1)
+			assert(not Surface.template(Library.create({ beast = "Cryon" }, 4, { skin = "DE3A1E" })))
+			template.Mask:Destroy()
+			assert(not Surface.template(sheet))
+			vault:Destroy()
+			clone.model:Destroy()
+		end
+	)
 	local seen = {}
 	for _, module in Art.Patterns:GetChildren() do
 		local id = module.Name

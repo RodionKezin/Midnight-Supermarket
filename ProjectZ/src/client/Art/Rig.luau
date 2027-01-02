@@ -27,6 +27,11 @@ local function skin(node, root, rig, template)
 			Native.make(outer, at, rig.scale * joint.scale, s, rig.detail)
 		end
 	end
+	for _, piece in root:GetChildren() do
+		if piece:IsA("BasePart") and piece.Material == Enum.Material.Glass and piece.Name ~= "Pivot" then
+			piece.Transparency = if rig.entry.beast == "Cryon" then 0.19 else 0.085
+		end
+	end
 end
 function Rig.create(parent, entry, frame, form, detail, options, role, scale, quality)
 	local sheet = Library.create(entry, form, options)

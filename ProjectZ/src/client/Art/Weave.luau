@@ -64,6 +64,7 @@ function Weave.rings(surface, scale, high)
 		centers[i] = pos(row) * scale
 	end
 	local right
+	local chord = centers[#centers] - centers[1]
 	for i, row in path do
 		local c = centers[i]
 		local back = centers[i - 1] or c
@@ -71,6 +72,9 @@ function Weave.rings(surface, scale, high)
 		local tangent = (front - back).Unit
 		if i > 1 and i < #path then
 			tangent = ((c - back).Unit + (front - c).Unit).Unit
+		end
+		if surface.parallel then
+			tangent = chord.Unit
 		end
 		local u = if right then project(right, tangent) else basis(tangent, surface.axis)
 		right = u

@@ -83,6 +83,7 @@ function Joint:loft(pigment, section, opts)
 		sides = opts.sides or 10,
 		power = opts.power or 1,
 		linear = opts.linear == true,
+		parallel = opts.parallel == true,
 		detail = opts.detail or 0,
 		style = opts.style or "curve",
 		scallop = opts.scallop,
