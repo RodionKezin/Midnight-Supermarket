@@ -78,11 +78,20 @@ function Weave.rings(surface, scale, high)
 		local roll = (row[6] or 0) + surface.roll
 		local a = (u * math.cos(roll) + v * math.sin(roll)) * (row[4] * scale)
 		local b = (v * math.cos(roll) - u * math.sin(roll)) * (row[5] * scale)
+		if surface.scallop then
+			-- The ribs may have different lengths. The chord is intentionally oblique.
+			a = surface.axis * (row[4] * scale)
+		end
 		local ring = table.create(sides)
 		local phi0 = if surface.power < 0.7 then 0.5 else 0
 		for j = 1, sides do
 			local phi = 2 * pi * (j - 1 + phi0) / sides
-			ring[j] = c + a * pow(math.cos(phi), surface.power) + b * pow(math.sin(phi), surface.power)
+			local u1 = pow(math.cos(phi), surface.power)
+			local shift = if surface.scallop then (c - centers[1]) * (surface.scallop * (1 - u1 * u1)) else V()
+			ring[j] = c + a * u1 + b * pow(math.sin(phi), surface.power) - shift
+		end
+		if surface.scallop and i == #path then
+			centers[i] -= (c - centers[1]) * surface.scallop
 		end
 		loops[i] = ring
 	end

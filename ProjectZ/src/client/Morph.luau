@@ -5,6 +5,8 @@ local Bestiary = require(Z.Config.Bestiary).byId
 local Cars = require(Z.Config.Cars)
 local Creature = require(script.Parent.Creature)
 local Chassis = require(script.Parent.Chassis)
+local Rig = require(script.Parent.Art.Rig)
+local Motion = require(script.Parent.Art.Motion)
 local Morph = {}
 local C, A, V = CFrame.new, CFrame.Angles, Vector3.new
 local M = Enum.Material
@@ -205,7 +207,10 @@ local function megaCrest(parent, f, b, parts)
 		end
 	end
 end
-function Morph.create(parent, entry, cf, form, detail, cosmetics)
+function Morph.create(parent, entry, cf, form, detail, cosmetics, quality)
+	if Rig.supported(entry.beast) then
+		return Rig.create(parent, entry, cf, form, detail and quality ~= 1, cosmetics, nil, 1, quality)
+	end
 	local b = Bestiary[entry.beast]
 	local options = cosmetics or Finish.resolve(entry.look or {})
 	local m = G.rig(parent, entry.beast .. "_F" .. form, cf)
@@ -248,6 +253,10 @@ function Morph.create(parent, entry, cf, form, detail, cosmetics)
 	return self
 end
 function Morph.pose(self, cf, c, time, close)
+	if self.byName then
+		Motion.race(self, cf, c, time, close)
+		return
+	end
 	local t = math.clamp(c.anim or 0, 0, 1)
 	local lift = math.sin(t * math.pi)
 	local fold = math.clamp((t - 0.27) / 0.67, 0, 1)

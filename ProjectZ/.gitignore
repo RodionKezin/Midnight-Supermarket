@@ -6,3 +6,7 @@ sourcemap.json
 *.log
 /review.json
 /themes.f32
+
+__pycache__/
+*.pyc
+/build/

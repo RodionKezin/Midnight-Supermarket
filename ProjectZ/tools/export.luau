@@ -13,7 +13,19 @@ local function triples(x)
 end
 local job = { camera = { 0, 23, -62 }, at = { 0, 0, 0 }, scale = 56, w = 1440, h = 940, parts = {} }
 local mode = args[1] or "roster"
-if mode == "roster" then
+if mode == "native" then
+	local rig = use(C.Art.Rig)
+	job.w, job.h, job.scale = 1280, 704, 27.6
+	job.camera = { 0, 13, -49 }
+	for i = 1, 4 do
+		local x = if i % 2 == 0 then -6.76 else 6.76
+		local y = if i > 2 then -6.626 else 1.642
+		if i == 4 then
+			y -= 0.21
+		end
+		rig.create(root, { beast = args[3] or "Ignis" }, cf(x, y, 0) * a(0, -0.521, 0), i, args[4] ~= "low")
+	end
+elseif mode == "roster" then
 	local options = use(Z.Config.Rules).Starters
 	local n = tonumber(args[3]) or 1
 	for row, b in use(Z.Config.Bestiary).list do
@@ -35,7 +47,13 @@ elseif mode == "arena" then
 	local b = use(Z.Config.Bestiary).byId[args[3] or "Ignis"]
 	local form = tonumber(args[4]) or 1
 	local f = arena.base * a(0, -0.51, 0)
-	Morph.create(root, { beast = b.id, car = use(Z.Config.Rules).Starters[b.id] or b.car, look = {} }, f, form, true)
+	Morph.create(
+		root,
+		{ beast = b.id, car = use(Z.Config.Rules).Starters[b.id] or b.car, look = {} },
+		f,
+		form,
+		true
+	)
 	local origin = arena.base.Position
 	local cam = T.r.CFrame.lookAt(origin + v(0, 5.65, -17.6), origin + v(0, if form == 4 then 3.58 else 2.1, 0))
 	local fov = math.tan(math.rad(39 / 2)) * 16 / 9

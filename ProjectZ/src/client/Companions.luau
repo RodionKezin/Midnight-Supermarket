@@ -119,7 +119,8 @@ function Companions.install(app)
 					0.82,
 					"Pet",
 					i == 1,
-					tone and tone.value
+					tone and tone.value,
+					app.p.settings.quality
 				)
 				current = { actor = actor, id = info.id, skin = info.skin, nextFrame = 0, rest = 0 }
 				active[p] = current

@@ -7,7 +7,7 @@ function Cache.new(quality)
 end
 local function create(r, index, form, cf)
 	local own = index == r.index
-	local rig = Morph.create(nil, r.cars[index].entry, cf, form, own)
+	local rig = Morph.create(nil, r.cars[index].entry, cf, form, own, nil, r.quality)
 	rig.index = index
 	return rig
 end

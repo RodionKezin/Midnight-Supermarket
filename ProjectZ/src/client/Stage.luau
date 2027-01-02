@@ -84,7 +84,7 @@ local function winners(s, app)
 		local plate = G.box(stand, here * C(0, y * 0.46, -2.24), Vector3.new(1.3, y * 0.82, 0.24), "233557")
 		G.sign(plate, plate, tostring(i), "FFEAC1")
 		local pose = here * C(0, y + 0.13, 0) * A(0, -0.23, 0)
-		local a = Creature.create(set, e.beast, pose, 0.97, "Friend", true)
+		local a = Creature.create(set, e.beast, pose, 0.97, "Friend", true, nil, s.quality)
 		table.insert(people, { body = a, pose = pose })
 	end
 	s.podium = set
@@ -125,7 +125,7 @@ function Stage.install(app)
 			s.car = Vehicle.create(entry, 1)
 			s.car.form = form
 			s.car.anim = if s.form and s.form ~= form and app.p.settings.cuts then 1 else 0
-			s.hero = Morph.create(s.model, entry, s.base, form, true, options)
+			s.hero = Morph.create(s.model, entry, s.base, form, true, options, quality)
 			s.form = form
 			s.key = key
 		end

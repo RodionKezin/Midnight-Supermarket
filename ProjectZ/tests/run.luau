@@ -14,6 +14,7 @@ for _, name in
 		"geometry",
 		"forms",
 		"sculpt",
+		"art",
 		"music",
 		"screens",
 		"controls",

@@ -2,6 +2,8 @@
 local Z = game:GetService("ReplicatedStorage").Z
 local Bestiary = require(Z.Config.Bestiary).byId
 local G = require(Z.Shared.Geometry)
+local Rig = require(script.Parent.Art.Rig)
+local Motion = require(script.Parent.Art.Motion)
 local Creature = {}
 local C, A, V = CFrame.new, CFrame.Angles, Vector3.new
 local M = Enum.Material
@@ -401,7 +403,20 @@ local function wing(p, b, s, z)
 		end
 	end
 end
-function Creature.create(parent, id, frame, scale, role, detail, skin)
+function Creature.create(parent, id, frame, scale, role, detail, skin, quality)
+	if Rig.supported(id) then
+		return Rig.create(
+			parent,
+			{ beast = id },
+			frame,
+			if role == "Z" then 4 else 0,
+			detail and quality ~= 1,
+			{ skin = skin },
+			role,
+			scale,
+			quality
+		)
+	end
 	local b = Bestiary[id]
 	if skin then
 		b = table.clone(b)
@@ -576,6 +591,10 @@ function Creature.create(parent, id, frame, scale, role, detail, skin)
 	return actor
 end
 function Creature.pose(actor, cf, time, state, speed, close, awakening)
+	if actor.byName then
+		Motion.play(actor, cf, time, state, speed, close, nil, awakening)
+		return
+	end
 	local z = actor.role == "Z"
 	local seated = actor.role == "Driver"
 	local run = if state == "Run" then 1 elseif state == "Walk" then 0.55 else 0

@@ -51,6 +51,26 @@ end
 function Joint:joint(name, kind, x, y, z, side, scale)
 	return child(self.sheet, self, name, kind, x, y, z, side, scale)
 end
+-- Bake a rigid rest orientation into the surface, so all animation sockets retain identity axes.
+function Joint:orient(rotation)
+	for _, surface in self.surfaces do
+		local rows = surface.sections
+		local a, b = rows[1], rows[2]
+		if not surface.axis then
+			local tangent = (V(b[1], b[2], b[3]) - V(a[1], a[2], a[3])).Unit
+			surface.axis = if math.abs(tangent.X) < 0.87 then V(1, 0, 0) else V(0, 0, 1)
+		end
+		surface.axis = rotation * surface.axis
+		if surface.frame then
+			surface.frame = rotation * surface.frame
+		end
+		for _, row in rows do
+			local v = rotation * V(row[1], row[2], row[3])
+			row[1], row[2], row[3] = v.X, v.Y, v.Z
+		end
+	end
+	return self
+end
 function Joint:loft(pigment, section, opts)
 	local info = assert(self.sheet.colors[pigment], pigment)
 	opts = opts or {}
@@ -65,6 +85,7 @@ function Joint:loft(pigment, section, opts)
 		linear = opts.linear == true,
 		detail = opts.detail or 0,
 		style = opts.style or "curve",
+		scallop = opts.scallop,
 		strength = opts.strength,
 		roll = opts.roll or 0,
 	}
