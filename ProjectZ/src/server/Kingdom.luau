@@ -1,3 +1,4 @@
+local Streetworks = require(script.Parent.Streetworks)
 local Districts = require(script.Parent.Districts)
 local Z = game:GetService("ReplicatedStorage").Z
 local G = require(Z.Shared.Geometry)
@@ -127,6 +128,7 @@ function Kingdom.build(parent)
 	for name, region in Atlas.regions do
 		local district = G.group(root, name)
 		Districts.build(district, name)
+		Streetworks.build(district, name)
 		local f = C(region.center)
 		local hot = name == "Frontier"
 		G.post(
@@ -153,7 +155,16 @@ function Kingdom.build(parent)
 		for i = 1, 32 do
 			local at = f * A(0, i * math.pi / 16, 0) * C(0, 0, -165)
 			if hot then
-				Arch.spire(district, at, 2.3 + i % 4, "513542", if i % 3 == 0 then "CE6833" else nil)
+				-- Leave the northern ridge open towards the crater.
+				if math.cos(i * math.pi / 16) < 0.76 then
+					Arch.spire(
+						district,
+						at,
+						1.24 + (i * 7 % 6) * 0.36,
+						if i % 2 == 0 then "50354B" else "76444B",
+						if i % 4 == 0 then "CA6938" else nil
+					)
+				end
 			else
 				Arch.cypress(district, at, 2 + i % 4, i % 3 + 1)
 			end

@@ -192,7 +192,7 @@ function Audio.install(app)
 		local r = app.race
 		local c = r and r.cars[r.view]
 		local speed, level, rpm, drift, wet, rain = 0, 0, 55, 0, 0, 0
-		local nextTheme = if app.region == "Frontier"
+		local nextTheme = if app.hubActive and app.region == "Frontier"
 			then "Frontier"
 			elseif app.state == "Online" or app.state == "Queue" then "Stadium"
 			else "Capital"

@@ -20,7 +20,15 @@ return function(_, test)
 		local kit = t.use(t.C.Kit)
 		local full = app.stage.Parent
 		for _, size in
-			{ { 375, 812 }, { 390, 844 }, { 844, 333 }, { 1024, 768 }, { 768, 1024 }, { 2048, 858 }, { 1440, 810 } }
+			{
+				{ 375, 812 },
+				{ 390, 844 },
+				{ 844, 333 },
+				{ 1024, 768 },
+				{ 768, 1024 },
+				{ 2048, 858 },
+				{ 1440, 810 },
+			}
 		do
 			local v = t.r.Vector2.new(size[1], size[2])
 			local w, h, zoom, tall = kit.viewport(v)

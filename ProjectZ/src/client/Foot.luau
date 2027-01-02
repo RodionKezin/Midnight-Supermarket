@@ -1,5 +1,6 @@
 local Z = game:GetService("ReplicatedStorage").Z
 local Atlas = require(Z.Config.Atlas)
+local Transit = require(script.Parent.Transit)
 local Adventure = require(script.Parent.Adventure)
 local G = require(Z.Shared.Geometry)
 local Foot = {}
@@ -30,8 +31,16 @@ function Foot.install(app)
 	end
 	G.box(mark, C(0, 2.71, 0) * A(0, 0, 0.78), V(1.2, 1.2, 0.55), "FFF9C0", Enum.Material.Neon)
 	local timer = 0
+	local line
 	function app.hubScene(enabled)
 		app.hubActive = enabled
+		if line and (not enabled or line.region ~= app.region or line.quality ~= app.p.settings.quality) then
+			line.model:Destroy()
+			line = nil
+		end
+		if enabled and not line then
+			line = Transit.build(workspace, app.region, app.p.settings.quality)
+		end
 		app.walk(enabled and not app.page)
 		mark.Parent = if enabled and not app.page then workspace else nil
 		if not enabled then
@@ -42,6 +51,7 @@ function Foot.install(app)
 		if not app.hubActive then
 			return
 		end
+		Transit.step(line, dt)
 		local cam = workspace.CurrentCamera
 		local hrp = rootOf(app.player)
 		if not hrp then

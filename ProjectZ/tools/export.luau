@@ -35,13 +35,7 @@ elseif mode == "arena" then
 	local b = use(Z.Config.Bestiary).byId[args[3] or "Ignis"]
 	local form = tonumber(args[4]) or 1
 	local f = arena.base * a(0, -0.51, 0)
-	Morph.create(
-		root,
-		{ beast = b.id, car = use(Z.Config.Rules).Starters[b.id] or b.car, look = {} },
-		f,
-		form,
-		true
-	)
+	Morph.create(root, { beast = b.id, car = use(Z.Config.Rules).Starters[b.id] or b.car, look = {} }, f, form, true)
 	local origin = arena.base.Position
 	local cam = T.r.CFrame.lookAt(origin + v(0, 5.65, -17.6), origin + v(0, if form == 4 then 3.58 else 2.1, 0))
 	local fov = math.tan(math.rad(39 / 2)) * 16 / 9
@@ -56,6 +50,7 @@ elseif mode == "region" then
 	local center = use(Z.Config.Atlas).regions[region].center
 	local scene = use(T.S.Kingdom).build(root)
 	scene[if region == "Capital" then "Frontier" else "Capital"]:Destroy()
+	use(C.Transit).build(root, region, 3)
 	local n = tonumber(args[4]) or 1
 	job.camera = triples(center + v(84 * n, 85, 147))
 	job.at = triples(center + v(-12, 17, -20))

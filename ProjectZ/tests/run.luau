@@ -24,6 +24,7 @@ for _, name in
 		"companions",
 		"trails",
 		"maps",
+		"paths",
 		"progression",
 		"ghost",
 		"sessions",

@@ -66,7 +66,7 @@ function FX.install(app)
 		local storm = r and r.world.weather ~= "Clear"
 		local course = r and r.track.config
 		local mine = course and course.style == "Prism"
-		local hot = (if course then course.region else app.region) == "Frontier" and not mine
+		local hot = (if course then course.region else app.hubActive and app.region) == "Frontier" and not mine
 		local key = (if course then course.id else "Hub")
 			.. tostring(hot)
 			.. tostring(storm)
