@@ -13,6 +13,7 @@ for _, name in
 		"network",
 		"geometry",
 		"forms",
+		"sculpt",
 		"music",
 		"screens",
 		"controls",
