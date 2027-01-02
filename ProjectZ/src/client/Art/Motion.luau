@@ -58,7 +58,11 @@ local function sample(rig, time: number, state, speed, car, reverse)
 	local v = math.min(1, (speed or 0) / 90)
 	local glance = sin(time * 1.17) * 0.124 * (1 - 0.8 * dash)
 	local blink = rest > 0 or (time % 3.851 < 0.141 and t > 0.22) or (hurt > 0 and t > 0.73)
-	local hum = if car then math.clamp((car.energy or 0) / 100, 0, 1) else 0.66
+	local hum = if car then math.clamp((car.energy or 0) / math.max(1, car.capacity or 100), 0, 1) else 0.66
+	local dt = math.clamp(time - (rig.lastTime or time), 0, 0.12)
+	if b.shape == "lynx" then
+		rig.dynamo = ((rig.dynamo or 0) + dt * (0.8 + hum * hum * 6.3 + v * 2.9 + charge * 9)) % (2 * pi)
+	end
 	local glee = math.sin(t * 5.03) * elation
 	local leap = if rig.role == "Driver" then 0 else hop
 	local lift = flare * (if rig.form == 4 then 1.4 else 0.58)
@@ -67,7 +71,7 @@ local function sample(rig, time: number, state, speed, car, reverse)
 		lift += leap * 1.72 * rig.scale
 	end
 	local body = C(0, lift, 0)
-	if rig.form == 3 and b.shape ~= "beetle" then
+	if rig.form == 3 and b.shape ~= "beetle" and b.shape ~= "lynx" then
 		body *= C(0, 0.193 + 0.119 * sin(time * 4.741), 0) * A(fold * 0.12, 0, -steering * 0.118)
 	end
 	local function joint(j)
@@ -200,6 +204,15 @@ local function sample(rig, time: number, state, speed, car, reverse)
 				-0.053 * sin(time * 2.63 - rank * 0.751) + 0.019 - 0.049 * elation,
 				-0.139 * sin(time * 2.04 - rank * 0.54) + 0.241 * rest + 0.102 * steering,
 				0
+			)
+		elseif k == "rotor" then
+			return A(d * ((rig.dynamo or 0) + 2 * pi * fold), 0, 0)
+		elseif k == "aerial" then
+			local twitch = hum * (0.5 + 0.5 * sin(time * 3.7 + d)) ^ 12
+			return A(
+				0.21 * dash + 0.19 * fold - 0.37 * charge,
+				-d * 0.06 * twitch,
+				d * (0.114 * beat - 0.275 * rest + 0.292 * twitch)
 			)
 		elseif k == "ear" then
 			return A(

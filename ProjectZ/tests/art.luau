@@ -74,6 +74,33 @@ return function(T, test)
 			clone.model:Destroy()
 		end
 	)
+	test("Voltar gallop, independently wound wrist rotors and charged pin response", function()
+		local d = require("./Display")()
+		local rig = d.T.use(d.T.C.Art.Rig).create(nil, { beast = "Voltar" }, C(), 4, false)
+		local motion = d.T.use(d.T.C.Art.Motion)
+		local car = { energy = 0, capacity = 89 }
+		local fastest, peak = 0, 0
+		for i = 1, 50 do
+			local time = i / 50
+			motion.play(rig, C(), time, "Run", 90, true, car)
+			local x = rig.byName.PadsFL.frame
+			local y = rig.byName.PadsFR.frame
+			local ref = rig.byName.PadsFL.source.center
+			peak = math.max(peak, x.Y - ref.Y, y.Y - ref.Y)
+			local delta = rig.dynamo
+			car.energy = 89
+			motion.play(rig, C(), time + 0.005, "Run", 90, true, car)
+			fastest = math.max(fastest, ((rig.dynamo - delta) % (math.pi * 2)) / 0.005)
+			assert(math.abs(rig.byName.DynamoL.delta.UpVector.Z + rig.byName.DynamoR.delta.UpVector.Z) < 0.0001)
+			car.energy = 0
+		end
+		assert(fastest > 9.85 and peak > 0.5)
+		motion.play(rig, C(), 2, "Idle", 0, true, car)
+		local a = rig.byName.PinL.delta
+		motion.play(rig, C(), 2.3, "Idle", 0, true, { energy = 89 })
+		assert(a ~= rig.byName.PinL.delta)
+		rig.model:Destroy()
+	end)
 	local seen = {}
 	for _, module in Art.Patterns:GetChildren() do
 		local id = module.Name

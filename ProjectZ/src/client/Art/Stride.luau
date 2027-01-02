@@ -19,7 +19,7 @@ function Stride.solve(first, last, target, sign)
 	local secondTurn = line - sign * hinge(b, a, r) - angle(last) - firstTurn
 	return firstTurn, secondTurn
 end
-function Stride.leg(rig, j, phase, dash, rest, hop, land, charge, fold, steering)
+function Stride.leg(rig, j, phase: number, dash, rest, hop, land, charge, fold, steering)
 	local front = j.kind == "frontLeg"
 	local kind = if front then "F" else "B"
 	local side = if j.side < 0 then "L" else "R"
@@ -28,6 +28,10 @@ function Stride.leg(rig, j, phase, dash, rest, hop, land, charge, fold, steering
 	local body = j.parent.frame
 	local floor = rig.bones[1].frame
 	local step = phase + (if j.side < 0 then math.pi else 0) + (if front then 0 else math.pi)
+	if rig.b.shape == "lynx" and dash > 0.6 then
+		-- A four beat gallop with a short delay between the leading and trailing paws.
+		step = phase * 0.74 + (if front then 0 else math.pi * 0.93) + (if j.side < 0 then 0.91 else 0)
+	end
 	local reach = dash * 0.554 * math.cos(step)
 	local height = math.max(0, math.sin(step)) * 0.413 * dash
 	local target = pad.source.center * rig.scale
@@ -35,6 +39,9 @@ function Stride.leg(rig, j, phase, dash, rest, hop, land, charge, fold, steering
 		-- A skating stroke slides out and back rather than lifting the runner like a paw.
 		height *= 0.27
 		reach *= 0.76
+	elseif rig.b.shape == "lynx" then
+		height *= 1.47
+		reach *= 1.46
 	end
 	local sign = if front then -1 else 1
 	local crouch = hop * 0.64 + fold * 0.47 + rest * 0.146 + charge * 0.087
